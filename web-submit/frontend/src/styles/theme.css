@@ -1,0 +1,79 @@
+/* V3 课堂纸面主题。 */
+:root{--bg:#F5EFE0;--paper:#FCF9F1;--edge:#D8CBB2;--blue:#1E5AA8;--red:#A52A2A;--ink:#2B2824;--orange:#B4680A;--muted:#706757;--faint:#e8deca;--mist:#e8eff7;--grid:rgba(30,90,168,.055);--serif:"Source Han Serif SC","Noto Serif SC","STSong","SimSun",serif;--code:Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink)}
+body .ant-app{font:16px/1.65 "Microsoft YaHei",sans-serif;display:flex;min-height:100vh;flex-direction:column;color:var(--ink)}
+a{color:var(--blue);text-decoration:none}
+a:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.wrap{width:min(1180px,92%);margin-inline:auto}
+header{background:var(--paper);border-bottom:1px solid var(--edge)}
+.top,.brand,nav,.tools,.bar,.actions,footer,.guide>div{display:flex;align-items:center;gap:16px}
+.top,.bar{justify-content:space-between}
+.top{min-height:78px}
+.brand{font: bold 23px var(--serif);color:var(--ink);gap:12px;white-space:nowrap}
+.logo{font:bold 19px/39px var(--code);background:var(--blue);color:var(--paper);text-align:center;width:43px;border-radius:5px 5px 12px 5px;box-shadow:2px 3px var(--red)}
+nav{gap:36px;align-self:stretch}
+nav a{display:grid;align-items:center;color:var(--muted);border-bottom:3px solid transparent;padding-top:3px;white-space:nowrap}
+nav a:hover,nav a.active{color:var(--blue)}
+nav a.active{border-color:var(--blue);font-weight:bold}
+.mode,.demoTip{font-size:14px;color:var(--red)}
+main.wrap{flex:1;padding:40px 0}
+footer{padding:18px 0;border-top:1px solid var(--edge);color:var(--muted);font-size:14px;gap:8px}
+footer span{margin-left:auto}
+h1,h2,h3,p{margin:0}
+h1,h2{font:700 32px/1.45 var(--serif);overflow-wrap:anywhere}
+h2{font-size:25px}
+p{color:var(--muted);overflow-wrap:anywhere}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.6 var(--code)}
+label{display:block;font-size:15px;font-weight:600}
+.paper,.hero{background:var(--paper);border:1px solid var(--edge);border-radius:16px}
+.paper{padding:26px;margin:18px 0}
+.small{max-width:440px;margin:6vh auto;display:grid;gap:16px;padding:40px}
+.stack{display:grid;gap:16px}
+.actions,.bar{flex-wrap:wrap;gap:12px}
+.home{max-width:1100px;margin:clamp(5px,4vh,65px) auto 0}
+.hero{display:grid;grid-template-columns:56% 44%;overflow:hidden;box-shadow:0 6px 0 var(--faint)}
+.cover{display:flex;flex-direction:column;justify-content:space-between;border-right:1px solid var(--edge);background:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+.coverText{padding:48px 9% 0}
+.subject{color:var(--red);font-weight:bold;letter-spacing:.15em;border-left:4px solid;padding-left:10px;font-size:15px}
+.cover h1{font-size:clamp(36px,4.1vw,58px);letter-spacing:.035em;color:var(--blue);margin:8px 0}
+.cover img{width:96%;margin:4px auto 10px}
+.join{align-self:center;padding:44px 13%;display:grid;gap:12px;min-width:0}
+.join h2{font-size:32px}
+.join label{margin-top:20px}
+.join .ant-input-affix-wrapper,.join .ant-btn-lg{height:50px}
+.join .ant-input-prefix{margin-right:12px;color:var(--blue)}
+.join .ant-btn-lg{margin-top:10px}
+.demoTip{text-align:center;margin-top:4px}
+.demoTip button.ant-btn{font-family:var(--code);font-weight:bold}
+.guide{display:grid;grid-template-columns:repeat(3,1fr);margin:54px 0 22px}
+.guide>div{justify-content:center;padding:4px 10px}
+.guide>div+div{border-left:1px solid var(--edge)}
+.guide .anticon{font-size:34px;color:var(--blue)}
+.guide b{font:700 20px/1.7 var(--serif)}
+.guide p{font-size:14px}
+@media(max-width:960px){
+.top{flex-wrap:wrap;padding-top:16px;gap:8px}
+nav{order:3;width:100%;justify-content:center;min-height:48px}
+.guide>div{align-items:flex-start;gap:8px}
+.guide .anticon{font-size:24px}
+.join{padding:30px 8%}
+}
+@media(max-width:767px){
+.brand{font-size:17px;gap:8px}.logo{font-size:15px;width:34px;line-height:32px}
+.tools{gap:6px}.tools .mode{font-size:11px}.tools .mode .anticon{display:none}.tools button{padding-inline:8px;font-size:13px}
+nav{gap:28px;font-size:15px}
+main.wrap{padding:20px 0}
+.home{margin:0}
+.hero,.guide{grid-template-columns:1fr}
+.cover{border:none;border-bottom:1px solid var(--edge);position:relative;overflow:hidden}
+.coverText{padding:21px 6%}.cover h1{font-size:30px;margin:2px 0}
+.cover p{display:none}.subject{font-size:12px}
+.cover img{position:absolute;width:44%;bottom:0;right:-3%;margin:0}
+.join,.paper{padding:22px}.join h2,h1{font-size:24px}h2{font-size:21px}
+.join label{margin-top:4px}.guide{margin:26px 0;gap:16px}
+.guide>div{justify-content:flex-start;gap:20px;align-items:center}
+.guide>div+div{border:none}.guide b{font-size:17px}
+}
+@media(max-width:385px){.tools .mode{display:none}.cover img{width:37%}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}

@@ -1,0 +1,25 @@
+# 运行时配置、学生数据和本地工具不进入版本库
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+*.sqlite*
+uploads/
+data/
+state/
+backups/
+*.log
+*.pid
+.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+node_modules/
+dist/
+*.tsbuildinfo
+tools/bin/
+test-results/
+playwright-report/
+.DS_Store
+*.zip

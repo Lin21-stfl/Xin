@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 275" fill="none" stroke="#214d81" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+<title>校园钟楼与纸飞机</title>
+<defs>
+ <pattern id="shade" patternUnits="userSpaceOnUse" width="5" height="5"><path d="M0 5 5 0" stroke-width=".8"/></pattern>
+ <pattern id="brick" patternUnits="userSpaceOnUse" width="19" height="11"><path d="M0 0H19M0 5H19M5 0v5m8 0v6" stroke-width=".6" opacity=".4"/></pattern>
+ <g id="window"><path fill="#47739f" d="M0 0h20v23H0z"/><path stroke="#fcf9f1" stroke-width="1.3" d="M10 1v21M1 6h18M2 20l6-8"/><path d="M-2 25h24"/></g>
+ <g id="floor"><use href="#window"/><use href="#window" x="34"/><use href="#window" x="68"/><use href="#window" x="102"/><use href="#window" x="136"/></g>
+ <g id="wing"><path d="M0 0h192v102H0z" fill="#fcf9f1"/><path d="M0 3h192v99H0z" fill="url(#brick)"/><path fill="#a4bad0" d="M-10 2 10-26h177l16 28Z"/><path fill="url(#shade)" d="M-10 2 10-26h177l16 28Z"/><path d="M-9 6h210M0 45h192M0 49h192M1 90h190"/><use href="#floor" x="18" y="14"/><use href="#floor" x="18" y="56"/></g>
+ <g id="tree"><path fill="#b0c8c3" d="M0-20c-21 4-32-14-21-27-7-11 1-20 7-22 0-30 33-32 34 2 12 5 11 20 7 24 14 16-9 31-27 23Z"/><path fill="url(#shade)" d="M-22-44Q1-16 28-47Q39-12 0-20Q-27-16-22-44Z"/><path d="M0 0v-70m0 36 14-17M0-45l-11-13M1-18l-2 18"/></g>
+ <path id="cloud" d="M0 0h95q-8-10-23-8-12-37-45-9-15-6-18 11Z M14 7h36m8 0h5"/>
+</defs>
+<g stroke-width="1.4" opacity=".72"><use href="#cloud" x="10" y="98"/><use href="#cloud" x="392" y="102"/><path d="M145 65q7-4 13 3 2-9 10-9m-36 22q5-5 11 0 2-8 10-7"/></g>
+<path d="M8 197q89-87 179-23t250-6q66-52 119 17t115 18v55H8Z" fill="#ced8cd" stroke="none"/>
+<use href="#wing" x="80" y="154"/><use href="#wing" x="334" y="154"/>
+<path d="M249 252V113h110v139" fill="#f9f3e4"/><path d="M250 117h108v130H250z" fill="url(#brick)"/>
+<path d="M266 111V65h77v46" fill="#fcf9f1"/>
+<path d="m255 66 49-37 50 37Z" fill="#1e5aa8"/><path d="m274 60 30-26 34 26" stroke="#f5efe0" stroke-width="1.4"/>
+<path d="M304 32V2"/><path fill="#a52a2a" stroke="#a52a2a" d="M305 3q12 7 28 3v13q-16 4-28-3z"/>
+<circle cx="304" cy="89" r="18" fill="#fcf9f1"/><path d="M304 76v13l10 4m-21-4h-3m14 11v3m11-14h3"/>
+<path fill="#214d81" d="M240 112h128v6H240zM241 164h126v7H241z"/>
+<use href="#window" x="260" y="130"/><use href="#window" x="294" y="130"/><use href="#window" x="328" y="130"/>
+<path d="M276 246v-36a28 28 0 0 1 56 0v36Z" fill="#214d81"/>
+<path d="M282 209h44m-22-20v58m-13-35v30m26-30v30" stroke="#f5efe0"/>
+<path d="M266 184v57m77-57v57m-83 5h88v5h-88zm-8 6h104v5H252Z" fill="#fcf9f1"/>
+<use href="#tree" transform="translate(90 258) scale(1.27)"/><use href="#tree" x="38" y="258"/><use href="#tree" x="502" y="258"/><use href="#tree" transform="translate(552 258) scale(1.45)"/><use href="#tree" x="618" y="258"/>
+<path d="M5 258h650m-614 7h226m-129 5h71m157-5h205m-60 6h59" />
+<path d="M355 25c99 97 128 7 90 20s51 74 124-2" stroke="#a52a2a" stroke-dasharray="6 7"/>
+<path d="m530 30 97-23-41 62-13-25-11 10 1-15Z" stroke="#a52a2a" fill="#fcf9f1"/>
+<path d="m563 39 64-32-54 37-11 10z" stroke="#a52a2a" fill="#a52a2a"/>
+</svg>
