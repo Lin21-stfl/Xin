@@ -15,7 +15,7 @@ export function Login(){
  return <form className="paper small" onSubmit={e=>{e.preventDefault();void run(async()=>{
    const token=await api.login(account,password)
    setPassword('');sessionStorage.setItem(ns+'teacher',token);nav('/teacher/submissions')
- })}}><h1>教师登录</h1>
+ })}}><h1>教师登录</h1>{location.search.includes('expired')&&<p>登录已失效，请重新登录</p>}
  {demo?<p>仅演示本浏览器的数据，无需真实教师凭证。</p>:<>
  <label htmlFor="account">教师账号</label><Input id="account" autoComplete="off" value={account} required onChange={e=>setAccount(e.target.value)}/>
  <label htmlFor="password">密码</label><Input.Password id="password" autoComplete="off" required value={password} onChange={e=>setPassword(e.target.value)}/></>}

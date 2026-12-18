@@ -1,0 +1,15 @@
+**/.env
+**/.env.*
+**/*.db*
+**/uploads
+**/data
+**/.venv
+**/node_modules
+**/dist
+**/test-results
+**/__pycache__
+tools
+tests
+docs
+backups
+state
