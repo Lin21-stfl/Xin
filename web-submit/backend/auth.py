@@ -1,4 +1,5 @@
 """教师口令、进程内会话和角色守卫。改自参考项目 backend/app.py。"""
+
 import hashlib
 import hmac
 import os
@@ -22,26 +23,34 @@ _lock = threading.Lock()
 
 def hash_password(password: str) -> str:
     salt = secrets.token_hex(16)
-    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt), 600_000)
+    digest = hashlib.pbkdf2_hmac(
+        "sha256", password.encode(), bytes.fromhex(salt), 600_000
+    )
     return f"pbkdf2_sha256$600000${salt}${digest.hex()}"
 
 
 def valid_hash(stored: str) -> bool:
-    return bool(re.fullmatch(r"pbkdf2_sha256\$600000\$[0-9a-f]{32}\$[0-9a-f]{64}", stored))
+    return bool(
+        re.fullmatch(r"pbkdf2_sha256\$600000\$[0-9a-f]{32}\$[0-9a-f]{64}", stored)
+    )
 
 
 def check_password(stored: str, password: str) -> bool:
     if not valid_hash(stored):
         return False
     _, _, salt, expected = stored.split("$")
-    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt), 600_000)
+    digest = hashlib.pbkdf2_hmac(
+        "sha256", password.encode(), bytes.fromhex(salt), 600_000
+    )
     return hmac.compare_digest(digest.hex(), expected)
 
 
 def credentials() -> tuple[str, str]:
     # 模拟模式也不内置明文账号，使用独立的本机演示凭证。
     name = "DEMO" if os.getenv("PI_DEMO_USERS_ENABLED") == "1" else "TEACHER"
-    return os.getenv(name + "_ACCOUNT", "").lower(), os.getenv(name + "_PASSWORD_HASH", "")
+    return os.getenv(name + "_ACCOUNT", "").lower(), os.getenv(
+        name + "_PASSWORD_HASH", ""
+    )
 
 
 def validate_settings() -> None:
@@ -56,7 +65,11 @@ def validate_settings() -> None:
 
 def login(account: str, password: str) -> str:
     expected, stored = credentials()
-    if not check_password(stored, password) or account.strip().lower() != expected:
+    if (
+        not expected
+        or not check_password(stored, password)
+        or account.strip().lower() != expected
+    ):
         raise HTTPException(401, "教师账号或密码错误")
     token = uuid.uuid4().hex
     ttl = int(os.getenv("PI_AUTH_TOKEN_TTL_HOURS", "12"))
@@ -65,7 +78,10 @@ def login(account: str, password: str) -> str:
         for key in list(AUTH_TOKENS):
             if 0 < AUTH_TOKENS[key]["expires_at"] <= now:
                 AUTH_TOKENS.pop(key)
-        AUTH_TOKENS[token] = {"role": "teacher", "expires_at": now + ttl * 3600 if ttl else 0}
+        AUTH_TOKENS[token] = {
+            "role": "teacher",
+            "expires_at": now + ttl * 3600 if ttl else 0,
+        }
     return token
 
 

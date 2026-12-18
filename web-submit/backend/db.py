@@ -1,4 +1,5 @@
 """SQLite 初始化、连接与事务。PI_DATA_DIR 相对 backend 解析。"""
+
 import os
 import sqlite3
 from contextlib import contextmanager

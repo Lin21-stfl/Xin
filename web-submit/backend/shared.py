@@ -1,9 +1,9 @@
 """师生共用的返回结构、任务列表与作品查询。"""
+
 import json
 
-from fastapi import HTTPException
-
 from db import connection
+from fastapi import HTTPException
 from storage import signed
 
 SELECT_WORK = """SELECT s.*, c.name class_name, a.title FROM submissions s
@@ -34,4 +34,7 @@ def task_list(teacher=False):
         if teacher:
             query = """SELECT a.*,(SELECT COUNT(*) FROM submissions WHERE assignment_id=a.id) count
                        FROM assignments a"""
-        return [dict(r, is_active=bool(r["is_active"])) for r in db.execute(query + " ORDER BY a.id DESC")]
+        return [
+            dict(r, is_active=bool(r["is_active"]))
+            for r in db.execute(query + " ORDER BY a.id DESC")
+        ]

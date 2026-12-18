@@ -1,4 +1,5 @@
 """一致性备份。SQLite 热备并在同一写锁下复制私有图片，默认保留 7 天自动快照。"""
+
 import shutil
 import sqlite3
 from datetime import datetime, timedelta
@@ -42,7 +43,11 @@ def backup(destination: Path, daily=False):
                 day = datetime.strptime(item.name, "daily-%Y%m%d")
             except ValueError:
                 continue
-            if day.date() <= (stamp - timedelta(days=7)).date() and (item / "data.db").is_file() and not item.is_symlink():
+            if (
+                day.date() <= (stamp - timedelta(days=7)).date()
+                and (item / "data.db").is_file()
+                and not item.is_symlink()
+            ):
                 shutil.rmtree(item)
     return target
 

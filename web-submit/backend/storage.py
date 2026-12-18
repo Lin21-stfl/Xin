@@ -1,4 +1,5 @@
 """私有图片校验、原子落盘和短期签名。数据库只保留原名与私有相对路径。"""
+
 import hashlib
 import hmac
 import json
@@ -10,10 +11,9 @@ import unicodedata
 from io import BytesIO
 from pathlib import Path
 
+from db import UPLOADS, connection
 from fastapi import HTTPException
 from PIL import Image
-
-from db import UPLOADS, connection
 
 MAX_BYTES = 5 * 1024 * 1024
 FORMATS = {"jpg": "JPEG", "jpeg": "JPEG", "png": "PNG", "gif": "GIF", "webp": "WEBP"}
@@ -28,7 +28,12 @@ def inspect_images(files):
     for upload in files:
         name = unicodedata.normalize("NFC", upload.filename or "").strip()
         ext = Path(name).suffix[1:].lower()
-        if not name or len(name) > 255 or re.search(r"[/\\\x00-\x1f]", name) or ext not in FORMATS:
+        if (
+            not name
+            or len(name) > 255
+            or re.search(r"[/\\\x00-\x1f]", name)
+            or ext not in FORMATS
+        ):
             raise HTTPException(422, "文件名无效或图片类型不支持")
         raw = upload.file.read(MAX_BYTES + 1)
         if len(raw) > MAX_BYTES:
@@ -71,14 +76,21 @@ def store_images(row, keep, incoming):
 def clean_images(submission_id):
     """提交完成后按最新记录清理同一目录，写锁阻止并发误删。"""
     with connection(write=True) as db:
-        row = db.execute("SELECT * FROM submissions WHERE id=?", (submission_id,)).fetchone()
+        row = db.execute(
+            "SELECT * FROM submissions WHERE id=?", (submission_id,)
+        ).fetchone()
         if not row:
             return
         current = set(json.loads(row["assets"]).values())
-        folder = UPLOADS / str(row["class_id"]) / str(row["student_id"]) / str(row["id"])
+        folder = (
+            UPLOADS / str(row["class_id"]) / str(row["student_id"]) / str(row["id"])
+        )
         if folder.exists():
             for child in folder.iterdir():
-                if child.is_file() and child.relative_to(UPLOADS).as_posix() not in current:
+                if (
+                    child.is_file()
+                    and child.relative_to(UPLOADS).as_posix() not in current
+                ):
                     child.unlink(missing_ok=True)
 
 
@@ -89,7 +101,7 @@ def signature(path: str, expiry: int) -> str:
 
 def signed(path: str, ttl=86400):
     exp = int(time.time()) + ttl
-    return f"/api/assets/{exp}/{signature(path,exp)}/{path}"
+    return f"/api/assets/{exp}/{signature(path, exp)}/{path}"
 
 
 def authorized_file(resource: str):
@@ -100,7 +112,11 @@ def authorized_file(resource: str):
     exp, sig, rel = parts
     if not re.fullmatch(r"[0-9]{1,12}", exp) or not re.fullmatch("[0-9a-f]{64}", sig):
         raise denied
-    if not PATH.fullmatch(rel) or int(exp) <= time.time() or not hmac.compare_digest(sig, signature(rel, int(exp))):
+    if (
+        not PATH.fullmatch(rel)
+        or int(exp) <= time.time()
+        or not hmac.compare_digest(sig, signature(rel, int(exp)))
+    ):
         raise denied
     file = (UPLOADS / rel).resolve()
     if not file.is_relative_to(UPLOADS) or not file.is_file():

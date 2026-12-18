@@ -1,4 +1,5 @@
 """白名单请求体。客户端传入的等级、状态、学生编号等越权字段不会参与提交。"""
+
 from datetime import datetime
 from typing import Literal
 from uuid import UUID
@@ -30,7 +31,7 @@ class Feedback(BaseModel):
 class Submit(BaseModel):
     token: str = Field(max_length=120)
     client_id: UUID
-    assignment_id: int = Field(ge=0, le=2**63-1)
+    assignment_id: int = Field(ge=0, le=2**63 - 1)
     html_content: str = Field(min_length=1)
     assets: list[str] = Field(default_factory=list, max_length=20)
     check_result: list[Feedback] = Field(default_factory=list, max_length=150)
