@@ -58,7 +58,15 @@ try{
  }
  await submit(1)
  await click('教师端');await click('进入模拟教师端')
- await click('查看作品');await click('优秀')
+ await see('查看作品')
+ await p.getByPlaceholder('学生姓名').fill('小林');await click('筛选')
+ const download=p.waitForEvent('download');await click('导出 CSV')
+ const csv=(await import('node:fs')).readFileSync(await (await download).path())
+ assert.equal(csv.subarray(0,3).toString('hex'),'efbbbf')
+ assert(csv.toString().includes('小林'))
+ await click('查看作品');await click('优秀');await see('评分与反馈')
+ await p.frameLocator('iframe').locator('h1').waitFor()
+ await snap('review')
  await p.getByPlaceholder('评语或退回原因').fill('标题清晰')
  await click('保存评分');await see('已批改')
  await click('查看作品');await p.getByPlaceholder('评语或退回原因').fill('请补充段落')
@@ -67,6 +75,14 @@ try{
  await see('请补充段落');await click('修改作品')
  await submit(2);await see('待批改')
  assert.equal(await p.locator('article').count(),1)
+ if(!live){
+  await click('教师端');await click('进入模拟教师端')
+  await click('班级管理');await p.getByPlaceholder('班级名称').fill('新班');await click('新建班级');await see('新班')
+  await click('任务管理');await click('新建任务')
+  await p.getByLabel('任务标题').fill('校园秋天')
+  await p.getByLabel('任务要求').fill('上传一张秋天的照片')
+  await click('保存任务');await see('校园秋天')
+ }
  assert.deepEqual(errors,[])
  console.log('PASS',live?'LAN':'OFFLINE','join → submit → grade → return → resubmit, 1 row')
 }catch(e){console.error(await p.locator('body').innerText(),errors);await snap('failure');throw e}

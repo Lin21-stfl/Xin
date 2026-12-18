@@ -1,4 +1,5 @@
 // 仅供单机课堂演示。浏览器本地数据与真实 API 完全隔离。
+import {toCSV} from './csv'
 import {writeImages,removeImages} from './assets'
 import {ns,student,teacher,uuid,grades} from './model'
 import type {Student,Room,Task,Work,Draft,Decision,Filters} from './model'
@@ -23,6 +24,12 @@ function room(s:State,code:string){
   const r=s.rooms.find(x=>x.invite_code===code)
   if(!r)throw Error('邀请码不正确，请向老师确认')
   return r
+}
+function invite(s:State){
+ const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
+ let code=''
+ do{code=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>chars[b%62]).join('')}while(s.rooms.some(r=>r.invite_code===code))
+ return code
 }
 export const mock={
  async lookup(code:string){const {name,id}=room(read(),code);return {name,id}},
@@ -54,7 +61,28 @@ export const mock={
  },
  async login(account:string,password:string){return 'local'},
  async logout(){sessionStorage.removeItem(ns+'teacher')},
- async list(filters:Filters){return staff().works},
+ async classes(){return staff().rooms},
+ async addRoom(name:string){
+   const s=staff();s.rooms.unshift({id:s.rooms.length+1,name,students:[],invite_code:invite(s)});save(s)
+ },
+ async refresh(id:number){const s=staff();s.rooms.find(x=>x.id===id)!.invite_code=invite(s);save(s)},
+ async allTasks(){const s=staff();return s.tasks.map(t=>({...t,count:s.works.filter(w=>w.assignment_id===t.id).length}))},
+ async saveTask(t:Task){
+   const s=staff()
+   if(t.id===-1)s.tasks.unshift({...t,id:Math.max(...s.tasks.map(x=>x.id))+1})
+   else if(t.id>0){Object.assign(s.tasks.find(x=>x.id===t.id)!,t);s.works.filter(w=>w.assignment_id===t.id).forEach(w=>w.title=t.title)}
+   save(s)
+ },
+ async removeTask(id:number){
+   const s=staff()
+   if(id===0||s.works.some(w=>w.assignment_id===id))throw Error('此任务不可删除')
+   s.tasks=s.tasks.filter(t=>t.id!==id);save(s)
+ },
+ async list(f:Filters){
+   return staff().works.filter(w=>(f.class_id==null||w.class_id===f.class_id)&&(f.assignment_id==null||w.assignment_id===f.assignment_id)
+    &&(!f.status||w.status===f.status)&&w.student_name.includes(f.name||''))
+ },
+ async csv(f:Filters):Promise<Blob>{return toCSV(await this.list(f))},
  async detail(id:number){
    const w=staff().works.find(w=>w.id===id)
    if(!w)throw Error('找不到这份作品')

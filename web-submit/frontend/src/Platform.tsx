@@ -5,6 +5,7 @@ import {BookOutlined,ReadOutlined,DisconnectOutlined} from '@ant-design/icons'
 import {demo,student,teacher,ns} from './lib/model'
 import {api} from './lib/api'
 import {Home,MyWorks,Submit} from './pages/Student'
+import {Classes,Assignments} from './pages/Manage'
 import {Login,Review,Inbox} from './pages/Teacher'
 
 export default function Platform(){
@@ -33,7 +34,7 @@ export default function Platform(){
  <Route path="/teacher" element={teacher()?<Outlet/>:<Navigate to="/teacher/login" replace/>}>
  <Route index element={<Navigate to="submissions" replace/>}/>
  <Route path="submissions" element={<Inbox/>}/><Route path="submission/:id" element={<Review/>}/>
- <Route path="classes" element={<h1>班级管理</h1>}/><Route path="assignments" element={<h1>任务管理</h1>}/>
+ <Route path="classes" element={<Classes/>}/><Route path="assignments" element={<Assignments/>}/>
  </Route><Route path="*" element={<Navigate to="/" replace/>}/>
  </Routes></main>
  <footer className="wrap"><BookOutlined/> 信息科技课堂 <span>网页设计与制作</span></footer>

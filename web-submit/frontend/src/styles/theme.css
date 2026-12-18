@@ -103,3 +103,10 @@ main.wrap{padding:20px 0}
  .submitbar small{max-width:52%;font-size:12px}.bar h1{font-size:24px}
 }
 summary{cursor:pointer;font-weight:bold}details p{margin:6px 0 0 22px}details{border-top:1px solid var(--faint);padding-top:12px}
+.actions>.ant-select,.actions>.ant-input,.actions>.ant-input-affix-wrapper{flex:1;min-width:140px}
+.invite.ant-typography{font:bold 20px var(--code);color:var(--blue)}
+.queue .row{display:grid;grid-template-columns:1fr 2fr 1fr auto;gap:12px;align-items:center;border-top:1px solid var(--edge);margin-top:16px;padding-top:16px;overflow-wrap:anywhere}
+.row p,.meta{font-size:14px}.meta{margin:8px 0 18px}
+.grading{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:18px}
+.grading>.paper{min-width:0}
+@media(max-width:767px){.grading{display:block}.queue .row{grid-template-columns:1fr 1fr}.actions>.ant-select{min-width:120px}}
