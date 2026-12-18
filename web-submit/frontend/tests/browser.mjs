@@ -21,14 +21,31 @@ try{
  await see('加入班级')
  await snap('home')
  if(!live)await ctx.setOffline(true)
+ await p.locator('#code').fill('Wrong123');await click('下一步');await see('邀请码不正确')
  await p.locator('#code').fill('WebClass')
  await click('下一步')
  await p.locator('#name').fill('小林')
  await click('进入工作台')
  await p.waitForURL('**/submit')
  async function submit(n){
-  await p.locator('textarea').fill('<h1>校园 '+n+'</h1>')
-  await p.getByRole('button',{name:'提交作品'}).click()
+  const editor=p.locator('.cm-content')
+  await editor.click();await p.keyboard.press('Control+a')
+  const html='<!doctype html><html><head><title>校园</title></head><body style="background-color:#eee"><h1>校园 '+n+'</h1><img src="./images/A.png"><p>课程介绍</p><table style="opacity:2"><tr><td>语文</td></tr></table><a href="two.html">链接</a><script>document.body.textContent="bad"</script><img src="https://external.invalid/x.jpg"><p>结束</body></html>'
+  await p.keyboard.insertText(html)
+  if(n===1)await p.locator('input[type=file]').setInputFiles({name:'a.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64')})
+  await see('已匹配');await p.getByText('邀请码不正确',{exact:false}).waitFor({state:'hidden'});await see('代码草稿已保存')
+  const preview=p.frameLocator('iframe')
+  await preview.locator('h1').getByText('校园 '+n).waitFor()
+  assert.equal(await p.locator('iframe').getAttribute('sandbox'),'')
+  assert.equal(await preview.locator('img').first().evaluate(e=>e.naturalWidth),1)
+  assert.equal(await preview.locator('img').last().getAttribute('src'),null)
+  if(n===1){
+   await snap('submit')
+   await p.setViewportSize({width:390,height:844});await click('预览')
+   await snap('mobile');await click('代码')
+   await p.setViewportSize({width:1360,height:850})
+  }
+  await p.getByRole('button',{name:n===1?'提交作品':'重新提交'}).click()
   await see('第 '+n+' 次提交')
  }
  await submit(1)

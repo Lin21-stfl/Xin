@@ -1,4 +1,5 @@
 // 仅供单机课堂演示。浏览器本地数据与真实 API 完全隔离。
+import {writeImages,removeImages} from './assets'
 import {ns,student,teacher,uuid,grades} from './model'
 import type {Student,Room,Task,Work,Draft,Decision,Filters} from './model'
 type State = { rooms:Room[]; tasks:Task[]; students:Student[]; works:Work[] }
@@ -45,7 +46,11 @@ export const mock={
      submitted_at:new Date().toISOString(),status:'pending',return_reason:'',grade:'',comment:'',
      submit_count:(old?.submit_count||0)+1,assets:{}}
    s.works=[work,...s.works.filter(w=>w.id!==work.id)]
-   save(s);return work
+   const {assets,fresh}=await writeImages(files,old?.assets||{},keep)
+   work.assets=assets
+   try{save(s)}catch(e){await removeImages(fresh);throw e}
+   await removeImages(Object.values(old?.assets||{}).filter(k=>!Object.values(assets).includes(k)))
+   return work
  },
  async login(account:string,password:string){return 'local'},
  async logout(){sessionStorage.removeItem(ns+'teacher')},

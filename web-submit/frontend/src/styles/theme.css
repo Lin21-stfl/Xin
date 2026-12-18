@@ -77,3 +77,28 @@ main.wrap{padding:20px 0}
 }
 @media(max-width:385px){.tools .mode{display:none}.cover img{width:37%}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+/* 学生编辑区与教师复核区共享同一尺寸和切换规则。 */
+.brief{padding:18px 24px;display:grid;gap:10px}.brief .ant-select{min-width:230px;max-width:100%}
+.desk,.split,.split>div,.pane{min-width:0}.desk .ant-alert{margin-bottom:16px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.pane{display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--edge);border-radius:12px;height:clamp(365px,53vh,720px);overflow:hidden}
+.strip{display:flex;align-items:center;justify-content:space-between;padding:0 16px;height:48px;flex-shrink:0;border-bottom:1px solid var(--edge);color:var(--blue)}
+.strip span:not(.anticon),small{font-size:14px;color:var(--muted);font-weight:400}
+.pane iframe{border:0;width:100%;background:white;flex:1}
+.full{position:fixed;inset:0;z-index:2000;width:100%;height:100dvh;border-radius:0}
+.editor,.pane pre{flex:1;min-height:0;overflow:auto;margin:0}
+.pane pre{padding:16px}.cm-editor{height:100%}.cm-editor .cm-scroller{font:15px/1.65 var(--code)}
+.cm-editor .cm-gutters{background:var(--bg);border-color:var(--edge)}
+.mobileTabs,.photos:empty{display:none}
+.drop{padding:22px 14px;color:var(--blue);border:1px dashed var(--blue);border-radius:8px;background:var(--grid);cursor:pointer;font:inherit}
+.drop small{margin-left:14px}.photos{display:flex;flex-wrap:wrap;gap:12px}
+.photos>div{display:flex;align-items:center;gap:10px;max-width:100%;border:1px solid var(--edge);padding:6px;border-radius:8px;overflow-wrap:anywhere}
+.photos img{width:56px;height:56px;object-fit:contain}.photos small{display:block}
+.submitbar{position:sticky;bottom:0;z-index:5;background:var(--paper);padding:14px 20px;border:1px solid var(--edge);border-radius:12px}
+.status,.graded{color:var(--blue)}.returned{color:var(--red)}.pending{color:var(--orange)}
+@media(max-width:767px){
+ .mobileTabs{display:block;margin:12px 0}.split{display:block}
+ .writing>div:last-child,.viewing .source{display:none}
+ .drop small{display:block;margin:0}.submitbar{padding:10px;position:static}
+ .submitbar small{max-width:52%;font-size:12px}.bar h1{font-size:24px}
+}

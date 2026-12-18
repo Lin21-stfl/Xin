@@ -1,7 +1,10 @@
 // 学生首页和入班表单，浏览器身份与教师会话各自独立。
 import {useEffect,useState} from 'react'
 import {useNavigate,Link} from 'react-router-dom'
-import {Button,Input,Select} from 'antd'
+import {Picture,pictures} from '../lib/assets'
+import {Workspace,Preview} from '../components/Workspace'
+import {Images} from '../components/Images'
+import {Button,Input,Select,Modal,Alert,Spin} from 'antd'
 import {ArrowRightOutlined,UserOutlined,KeyOutlined,SwapOutlined,CodeOutlined,PictureOutlined,SendOutlined} from '@ant-design/icons'
 import {student,ns,demo,identity,dateText,Work,Task,statusText} from '../lib/model'
 import {api} from '../lib/api'
@@ -45,21 +48,62 @@ export function Home(){
  </section></div>
 }
 export function Submit(){
- const [tasks,setTasks]=useState<Task[]>([]),[id,setId]=useState(0),[code,setCode]=useState('')
- const {run,busy}=useAction(),nav=useNavigate()
- useEffect(()=>{void run(async()=>{const all=await api.tasks();setTasks(all);setId(all[0].id)})},[])
- return <section className="paper"><div className="bar"><h1>{student()?.name} 的工作台</h1><Switch/></div>
- <Select value={id} onChange={setId} options={tasks.map(t=>({value:t.id,label:t.title}))}/>
- <Input.TextArea rows={12} value={code} onChange={e=>setCode(e.target.value)} placeholder="在此粘贴 HTML"/>
- <Button type="primary" loading={busy} onClick={()=>run(async()=>{await api.submit({assignment_id:id,html_content:code,check_result:[],checker_version:'1.0'},[],[]);nav('/me')})}>提交作品</Button></section>
+ const [data,setData]=useState<{tasks:Task[];works:Work[]}>(),[id,setId]=useState(0)
+ const {run}=useAction(),me=student()!
+ useEffect(()=>{void run(async()=>{
+  const [tasks,works]=await Promise.all([api.tasks(),api.me()])
+  const query=new URLSearchParams(location.search).get('task')
+  setId(query!==null&&tasks.some(t=>t.id===Number(query))?Number(query):tasks[0].id)
+  setData({tasks,works})
+ })},[])
+ if(!data)return <p>正在读取任务。若身份失效，请重新入班。 <Switch/></p>
+ const task=data.tasks.find(t=>t.id===id)!
+ return <section>
+ <div className="bar"><h1>提交作品</h1><div className="actions">{me.class_name} · {me.name}<Switch/></div></div>
+ <div className="paper brief"><div className="bar"><Select aria-label="选择任务" value={id} onChange={setId} options={data.tasks.map(t=>({value:t.id,label:t.title}))}/>
+ <small>截止时间　{dateText(task.due_at)}</small></div><p>{task.description}</p></div>
+ <Desk key={id} id={id} old={data.works.find(w=>w.assignment_id===id)}/>
+ </section>
+}
+function Desk({id,old}:{id:number;old?:Work}){
+ const key=ns+'draft:'+student()!.id+':'+id
+ const locked=old?.status==='graded'
+ const [code,setCode]=useState(()=>(!locked?localStorage.getItem(key):null)??old?.html_content??'')
+ const [saved,mark]=useState(''),[pics,setPics]=useState<Picture[]>([]),[ready,setReady]=useState(!old)
+ const {run,busy,message}=useAction(),nav=useNavigate()
+ useEffect(()=>{if(old)void run(async()=>{setPics(await pictures(old.assets));setReady(true)})},[])
+ useEffect(()=>{
+  if(locked)return
+  const timer=setTimeout(()=>{try{localStorage.setItem(key,code);mark('代码草稿已保存')}catch{mark('草稿保存失败，请备份代码')}},800)
+  return ()=>clearTimeout(timer)
+ },[code])
+ function submit(){void run(async()=>{
+  if(!code.trim())throw Error('请先填写作品代码')
+  await api.submit({assignment_id:id,html_content:code,check_result:[],checker_version:'1.0'},
+    pics.flatMap(p=>p.file?[p.file]:[]),pics.filter(p=>!p.file).map(p=>p.name))
+  localStorage.removeItem(key);message.success('作品已提交');nav('/me')
+ })}
+ return <div className="desk">
+ {old?.return_reason&&<Alert showIcon type="warning" message={'退回原因　'+old.return_reason}/>}
+ {locked&&<Alert type="info" showIcon message={'已批改，作品已锁定　'+old.grade+'　'+old.comment}/>}
+ <Workspace code={code} pics={pics} onEdit={locked?undefined:v=>{setCode(v);mark('正在保存…')}}/>
+ {!locked&&ready&&<Images pics={pics} set={setPics} code={code}/>}
+ <div className="bar submitbar"><small>{old?'上次提交 '+dateText(old.submitted_at)+'　':''}{locked?'只读':saved}</small>
+ <Button type="primary" size="large" icon={<SendOutlined/>} onClick={submit} disabled={locked||!ready} loading={busy}>{old?'重新提交':'提交作品'}</Button></div>
+ </div>
 }
 export function MyWorks(){
- const [works,set]=useState<Work[]>([]),{run}=useAction()
+ const [works,set]=useState<Work[]>([]),{run,busy}=useAction()
+ const [view,open]=useState<{work:Work;pics:Picture[]}>()
  useEffect(()=>{void run(async()=>set(await api.me()))},[])
- return <section><div className="bar"><h1>我的提交</h1><Switch/></div>
- {!works.length&&<div className="paper">还没有提交。 <Link to="/submit">开始创作</Link></div>}
- {works.map(w=><article className="paper" key={w.id}><h2>{w.title}</h2>
- <p>{dateText(w.submitted_at)} · 第 {w.submit_count} 次提交 · {statusText[w.status]} {w.grade}</p>
- <p>{w.return_reason||w.comment}</p>
- {w.status!=='graded'&&<Link to={'/submit?task='+w.assignment_id}>修改作品</Link>}</article>)}</section>
+ return <section><div className="bar"><h1>我的提交</h1><div>{student()?.name} <Switch/></div></div>
+ {busy&&<Spin/>}
+ {!busy&&!works.length&&<div className="paper">还没有提交。 <Link to="/submit">开始创作</Link></div>}
+ {works.map(w=><article className="paper stack" key={w.id}><div className="bar"><h2>{w.title}</h2><b className={'status '+w.status}>{statusText[w.status]}</b></div>
+ <p>{dateText(w.submitted_at)} · 第 {w.submit_count} 次提交</p>
+ {w.grade&&<b>等级　{w.grade}</b>}{w.comment&&<p>评语　{w.comment}</p>}{w.return_reason&&<p>退回原因　{w.return_reason}</p>}
+ <div className="actions"><Button onClick={()=>run(async()=>open({work:w,pics:await pictures(w.assets)}))}>查看预览</Button>
+ {w.status!=='graded'&&<Link to={'/submit?task='+w.assignment_id}>修改作品</Link>}</div></article>)}
+ <Modal title={view?.work.title} open={!!view} onCancel={()=>open(undefined)} footer={null} width={900} destroyOnClose>
+ {view&&<Preview code={view.work.html_content} pics={view.pics}/>}</Modal></section>
 }
