@@ -102,3 +102,4 @@ main.wrap{padding:20px 0}
  .drop small{display:block;margin:0}.submitbar{padding:10px;position:static}
  .submitbar small{max-width:52%;font-size:12px}.bar h1{font-size:24px}
 }
+summary{cursor:pointer;font-weight:bold}details p{margin:6px 0 0 22px}details{border-top:1px solid var(--faint);padding-top:12px}

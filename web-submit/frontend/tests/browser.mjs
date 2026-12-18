@@ -31,6 +31,12 @@ try{
   const editor=p.locator('.cm-content')
   await editor.click();await p.keyboard.press('Control+a')
   const html='<!doctype html><html><head><title>校园</title></head><body style="background-color:#eee"><h1>校园 '+n+'</h1><img src="./images/A.png"><p>课程介绍</p><table style="opacity:2"><tr><td>语文</td></tr></table><a href="two.html">链接</a><script>document.body.textContent="bad"</script><img src="https://external.invalid/x.jpg"><p>结束</body></html>'
+  if(n===1){
+   await p.keyboard.insertText('<HTML><head><title>测试</title></head>\n<body><!-- <bad> --><script>"<bad>"</script><h1 title="a>b">题目</h1>\n<p>内容</body></HTML>')
+   await see('第 3 行')
+   assert.equal(await p.getByText('<bad> 没有找到',{exact:false}).count(),0)
+   await p.keyboard.press('Control+a')
+  }
   await p.keyboard.insertText(html)
   if(n===1)await p.locator('input[type=file]').setInputFiles({name:'a.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64')})
   await see('已匹配');await p.getByText('邀请码不正确',{exact:false}).waitFor({state:'hidden'});await see('代码草稿已保存')
@@ -40,6 +46,8 @@ try{
   assert.equal(await preview.locator('img').first().evaluate(e=>e.naturalWidth),1)
   assert.equal(await preview.locator('img').last().getAttribute('src'),null)
   if(n===1){
+   await see('没有找到 </p>');await see('缺少 alt');await see('opacity 只能')
+   await p.locator('summary').nth(1).click();await see('建议设置 border')
    await snap('submit')
    await p.setViewportSize({width:390,height:844});await click('预览')
    await snap('mobile');await click('代码')

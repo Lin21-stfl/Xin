@@ -1,6 +1,8 @@
 // 学生首页和入班表单，浏览器身份与教师会话各自独立。
-import {useEffect,useState} from 'react'
+import {useEffect,useState,useMemo} from 'react'
 import {useNavigate,Link} from 'react-router-dom'
+import {checkHtml,VERSION} from '../lib/checker'
+import {Checks} from '../components/Checks'
 import {Picture,pictures} from '../lib/assets'
 import {Workspace,Preview} from '../components/Workspace'
 import {Images} from '../components/Images'
@@ -77,9 +79,13 @@ function Desk({id,old}:{id:number;old?:Work}){
   const timer=setTimeout(()=>{try{localStorage.setItem(key,code);mark('代码草稿已保存')}catch{mark('草稿保存失败，请备份代码')}},800)
   return ()=>clearTimeout(timer)
  },[code])
+ const [source,setSource]=useState(code)
+ useEffect(()=>{const t=setTimeout(()=>setSource(code),450);return()=>clearTimeout(t)},[code])
+ function check(s:string){try{return checkHtml(s,pics.map(p=>p.name))}catch{return [{group:'检查',level:'提醒' as const,text:'本次检查未完成，仍可提交'}]}}
+ const results=useMemo(()=>check(source),[source,pics])
  function submit(){void run(async()=>{
   if(!code.trim())throw Error('请先填写作品代码')
-  await api.submit({assignment_id:id,html_content:code,check_result:[],checker_version:'1.0'},
+  await api.submit({assignment_id:id,html_content:code,check_result:check(code),checker_version:VERSION},
     pics.flatMap(p=>p.file?[p.file]:[]),pics.filter(p=>!p.file).map(p=>p.name))
   localStorage.removeItem(key);message.success('作品已提交');nav('/me')
  })}
@@ -87,7 +93,8 @@ function Desk({id,old}:{id:number;old?:Work}){
  {old?.return_reason&&<Alert showIcon type="warning" message={'退回原因　'+old.return_reason}/>}
  {locked&&<Alert type="info" showIcon message={'已批改，作品已锁定　'+old.grade+'　'+old.comment}/>}
  <Workspace code={code} pics={pics} onEdit={locked?undefined:v=>{setCode(v);mark('正在保存…')}}/>
- {!locked&&ready&&<Images pics={pics} set={setPics} code={code}/>}
+ {!locked&&ready&&<Images pics={pics} set={setPics} code={source}/>}
+ <Checks items={locked?old!.check_result:results} version={locked?old!.checker_version:VERSION}/>
  <div className="bar submitbar"><small>{old?'上次提交 '+dateText(old.submitted_at)+'　':''}{locked?'只读':saved}</small>
  <Button type="primary" size="large" icon={<SendOutlined/>} onClick={submit} disabled={locked||!ready} loading={busy}>{old?'重新提交':'提交作品'}</Button></div>
  </div>
