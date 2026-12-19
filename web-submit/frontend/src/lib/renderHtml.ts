@@ -17,9 +17,11 @@ export function matchName(src: string) {
     return keyOf(path)
   }
 }
-export function buildPreview(source: string, images: Picture[]) {
+export function buildPreview(source: string, images: Picture[], exporting=false) {
   const map = new Map(images.map((p) => [keyOf(p.name), p.url]))
   const tree = inertDocument(source)
+  const title = document.createElement('title')
+  title.textContent = tree.querySelector('title')?.textContent || '我的网页作品'
   // template 解析会去掉 body 标签，保留根元素上的样式、类名与 id。
   const body = source
     .replace(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
@@ -38,6 +40,7 @@ export function buildPreview(source: string, images: Picture[]) {
     .forEach((n) => n.remove())
   for (const node of tree.querySelectorAll('*')) {
     for (const attr of node.getAttributeNames()) {
+      if(exporting && node.localName==='a' && attr==='href' && /^#[\w-]+$/.test(node.getAttribute(attr)||''))continue
       if (
         /^on|^(?:href|xlink:href|srcset|target|ping|action|formaction|autofocus|contenteditable|srcdoc)$/i.test(
           attr,
@@ -57,7 +60,7 @@ export function buildPreview(source: string, images: Picture[]) {
   return (
     '<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="' +
     policy +
-    '"><meta name="referrer" content="no-referrer"><style>a{color:blue;text-decoration:underline}img{max-width:100%}</style></head>' +
+    '"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">'+title.outerHTML+'<style>a{color:blue;text-decoration:underline}img{max-width:100%}</style></head>' +
     root.outerHTML.slice(0, -7) +
     wrap.innerHTML +
     '</body></html>'

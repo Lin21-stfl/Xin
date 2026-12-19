@@ -1,0 +1,63 @@
+/* 创作页复用课堂纸面与墨蓝标注，生成区收起后让出预览空间。 */
+.studioTitle{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
+.composer.paper{padding:20px 24px;margin:16px 0 20px;min-width:0}
+.composer.compact{padding:8px 18px}
+.ideaHead,.presets,.ideaOption,.ideaSettings{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ideaHead h2{font-size:22px}
+.ideaHead>.anticon{font-size:22px;color:var(--blue)}
+.ideaGrid{display:grid;grid-template-columns:1.25fr 1fr;gap:24px;margin:16px 0}
+.briefInput,.studioImages{display:flex;flex-direction:column;min-width:0;gap:8px}
+.briefInput textarea.ant-input{resize:vertical;font:16px/1.7 'Microsoft YaHei',sans-serif;min-height:112px;background:white}
+.presets{gap:10px}
+.presets button,.autoTone{font:14px 'Microsoft YaHei',sans-serif;border:0;background:none;color:var(--blue);cursor:pointer;padding:3px}
+.presets button:hover,.presets button:focus-visible{text-decoration:underline}
+.studioImages .drop{flex:1;padding:14px;background:var(--grid);min-height:90px}
+.studioImages .drop small{display:block;margin:5px 0 0}
+.studioImages .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr));max-height:166px;overflow:auto}
+.studioImages .photos>div{font-size:13px;gap:6px}
+.studioImages .photos span{min-width:0}
+.studioImages .photos img{width:46px;height:48px;background:white}
+.studioImages .photos button{margin-left:auto}
+.ideaSettings{border-top:1px solid var(--edge);padding-top:14px;justify-content:space-between;gap:16px}
+.ideaOption b,.studioImages b{font-size:15px}
+.ideaOption .ant-segmented{background:var(--bg);padding:4px}
+.ideaOption .ant-segmented-item-selected{color:var(--blue);font-weight:bold}
+.autoTone[aria-pressed=true]{text-decoration:underline;text-underline-offset:4px}
+.tones{gap:10px}
+.tone{color:white;width:24px;height:24px;border-radius:50%;border:none;padding:0;cursor:pointer;display:grid;place-items:center}
+.tone[aria-pressed=true]{outline:1px solid var(--ink);outline-offset:3px}
+.ideaHelp{margin-top:10px}
+.ideaHelp small{font-size:13px}
+.ideaSettings .ant-btn-primary{min-width:158px}
+.desk .compact .ideaHead h2{font-size:18px}
+.studioTools{display:flex;gap:6px;align-items:center}
+.home .tryLink{text-align:center;margin-top:5px}
+.strip .studioTools .ant-btn{padding-inline:7px}
+main.wrap:has(.desk){padding-top:22px}
+@media(max-width:900px){
+ .ideaGrid{grid-template-columns:1fr;gap:12px}
+ .ideaHead small{display:none}
+ .composer.paper{padding:14px}
+ .ideaSettings{gap:12px}
+ .ideaHead h2{font-size:19px}
+ .ideaHead{gap:6px}
+ .studioTitle{gap:4px}
+}
+@media(max-width:767px){
+ .presets{gap:6px}
+ .ideaSettings .ant-btn-primary{width:100%}
+ .ideaSettings .ant-segmented-item-label{padding-inline:8px}
+ .ideaSettings .tones{gap:8px}
+ .tone{width:21px;height:21px}
+ .composer .bar{gap:2px}
+ .composer .bar .ant-btn{font-size:13px;padding-inline:4px}
+ .composer .ideaHead h2{font-size:17px}
+ .strip{padding-inline:9px}
+ .strip b{font-size:15px}
+ .strip .studioTools{gap:0}
+ .strip .studioTools .ant-btn{padding-inline:5px}
+}
+@media(max-width:365px){.ideaHead>.anticon{display:none}.ideaOption{gap:5px}.tones{gap:6px}}
+.blankPreview{display:flex;flex:1;align-items:center;justify-content:center;gap:12px;flex-direction:column;color:var(--muted);font-size:15px;text-align:center;padding:16px;background:var(--grid)}
+.blankPreview .anticon{font-size:34px;color:var(--blue)}
+.work .output iframe[hidden]{display:none}

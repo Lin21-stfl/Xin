@@ -1,7 +1,7 @@
 // 使用构建产物和本机独立无痕浏览器，不访问外网或个人资料。
 import { chromium } from 'playwright'
 import { preview } from 'vite'
-import { existsSync, mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync,copyFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 const live = process.env.TEST_URL
 const server = live
@@ -52,6 +52,36 @@ try {
     return c.toDataURL('image/png').split(',')[1]
   })
   if (!live) await ctx.setOffline(true)
+  await click('先试做一个网页')
+  await click('校园介绍')
+  await p.locator('#description').fill('做一个蓝色的图文网页《校园里的春天》。介绍：沿着教学楼前的小径，看看校园的新变化。\n正文：春天的第一朵花开在操场边，课间我们常在这里画自然笔记。\n列表：观察新芽、记录花期、拍摄校园照片。\n图注：钟楼前的花园')
+  await p.locator('input[type=file]').setInputFiles({name:'校园.png',mimeType:'image/png',buffer:Buffer.from(picture,'base64')})
+  await see('校园.png')
+  await snap('composer')
+  await click('生成网页')
+  const frame=p.frameLocator('iframe')
+  await frame.locator('h1').getByText('校园里的春天').waitFor()
+  await frame.locator('img').evaluate(e=>e.decode())
+  assert.equal(await frame.locator('li').count(),3)
+  assert.equal(await frame.locator('figcaption').textContent(),'钟楼前的花园')
+  await p.getByRole('button',{name:'撤销',exact:true}).click()
+  await p.locator('.cm-placeholder').waitFor()
+  await p.getByRole('button',{name:'重做',exact:true}).click()
+  await see('代码草稿已保存')
+  const exportEvent=p.waitForEvent('download')
+  await p.getByRole('button',{name:'下载网页'}).click()
+  const exportFile=await (await exportEvent).path()
+  copyFileSync(exportFile,'test-results/sample.html')
+  await snap('generated')
+  await p.locator('iframe').screenshot({path:'test-results/result.png'})
+  await click('调整描述与图片')
+  await click('社团海报')
+  await click('生成网页')
+  await click('替换代码')
+  await frame.locator('table').waitFor()
+  await frame.locator('h1').getByText('校园运动会').waitFor()
+  await click('加入班级并带入作品')
+  console.log('PASS local generation, timed events, images, download and undo')
   await p.locator('#code').fill('Wrong123')
   await click('下一步')
   await see('邀请码不正确')
@@ -60,6 +90,9 @@ try {
   await p.locator('#name').fill('小林')
   await click('进入工作台')
   await p.waitForURL('**/submit')
+  await click('导入试做作品')
+  await frame.locator('h1').getByText('校园运动会').waitFor()
+  await frame.locator('img').evaluate(e=>e.decode())
   async function submit(n) {
     const editor = p.locator('.cm-content')
     await editor.click()
@@ -96,6 +129,7 @@ try {
       await p
         .locator('input[type=file]')
         .setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from(picture, 'base64') })
+    if(await p.getByText('调整描述与图片',{exact:true}).isVisible())await click('调整描述与图片')
     await see('已匹配')
     await p.getByText('邀请码不正确', { exact: false }).waitFor({ state: 'hidden' })
     await see('代码草稿已保存')

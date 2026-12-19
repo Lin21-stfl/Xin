@@ -14,7 +14,7 @@ import { Button } from 'antd'
 import { BookOutlined, ReadOutlined, DisconnectOutlined, UserOutlined, LogoutOutlined } from '@ant-design/icons'
 import { demo, student, teacher, ns } from './lib/model'
 import { api } from './lib/api'
-import { Home, MyWorks, Submit } from './pages/Student'
+import { Home, MyWorks, Submit, Studio } from './pages/Student'
 import { Classes, Assignments } from './pages/Manage'
 import { Login, Review, Inbox } from './pages/Teacher'
 
@@ -89,6 +89,7 @@ export default function Platform() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/join" element={<Home />} />
+          <Route path="/studio" element={me?<Navigate to="/submit" replace/>:<Studio/>}/>
           <Route element={me ? <Outlet /> : <Navigate to="/join" replace />}>
             <Route path="/submit" element={<Submit />} />
             <Route path="/me" element={<MyWorks />} />

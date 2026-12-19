@@ -5,7 +5,8 @@ import { checkHtml, VERSION } from '../lib/checker'
 import { Checks } from '../components/Checks'
 import { Picture, pictures } from '../lib/assets'
 import { Workspace, Preview } from '../components/Workspace'
-import { Images } from '../components/Images'
+import { Composer } from '../components/Composer'
+import '../styles/studio.css'
 import { Button, Input, Select, Modal, Alert, Spin } from 'antd'
 import {
   ArrowRightOutlined,
@@ -61,7 +62,7 @@ export function Home() {
           <div className="coverText">
             <span className="subject">信息科技课堂</span>
             <h1>我的网页作品</h1>
-            <p>粘贴 HTML，预览网页，把作品交给老师。</p>
+            <p>描述你的想法，上传图片，边看网页边学代码。</p>
           </div>
           <img src="/campus.svg" alt="纸飞机飞过校园钟楼的钢笔画" />
         </div>
@@ -124,6 +125,7 @@ export function Home() {
               <Button type="primary" size="large" block htmlType="submit" loading={busy}>
                 {room ? '进入工作台' : '下一步'} <ArrowRightOutlined />
               </Button>
+              {!room&&<Link className="tryLink" to="/studio">先试做一个网页</Link>}
               {demo && !room && (
                 <div className="demoTip">
                   演示邀请码{' '}
@@ -140,15 +142,15 @@ export function Home() {
         <div>
           <CodeOutlined />
           <div>
-            <b>粘贴代码</b>
-            <p>把写好的 HTML 放进编辑器</p>
+            <b>描述或写代码</b>
+            <p>写下想法，或粘贴自己的 HTML</p>
           </div>
         </div>
         <div>
           <PictureOutlined />
           <div>
-            <b>补图与预览</b>
-            <p>添加同名图片，查看页面效果</p>
+            <b>生成与讲解</b>
+            <p>上传图片，点击代码逐行学习</p>
           </div>
         </div>
         <div>
@@ -185,7 +187,7 @@ export function Submit() {
   return (
     <section>
       <div className="bar">
-        <h1>提交作品</h1>
+        <h1>网页创作</h1>
         <div className="actions">
           {me.class_name} · {me.name}
           <Switch />
@@ -207,14 +209,24 @@ export function Submit() {
     </section>
   )
 }
-function Desk({ id, old }: { id: number; old?: Work }) {
-  const key = ns + 'draft:' + student()!.id + ':' + id
+// 试做作品只在本标签页内传递，入班后由学生确认导入目标任务。
+let trial: {code:string;pics:Picture[]} | undefined
+export function Studio(){
+ return <section><div className="studioTitle"><h1>网页创作</h1><p>试做区 · 可以先创作，加入班级后再提交。</p></div><Desk guest id={0}/></section>
+}
+function Desk({ id, old,guest=false }: { id: number; old?: Work;guest?:boolean }) {
+  const key = ns + (guest?'trial':'draft:'+student()!.id+':'+id)
+  const [pending,showPending]=useState(!!trial?.code.trim()&&!guest)
+  const [insert,setInsert]=useState<{line:number}>()
+  function apply(code:string,line:number){
+    setCode(code);setSource(code);setInsert({line})
+  }
   const locked = old?.status === 'graded'
   const [code, setCode] = useState(
-    () => (!locked ? localStorage.getItem(key) : null) ?? old?.html_content ?? '',
+    () => (guest?trial?.code:undefined) ?? (!locked ? localStorage.getItem(key) : null) ?? old?.html_content ?? '',
   )
   const [saved, mark] = useState(''),
-    [pics, setPics] = useState<Picture[]>([]),
+    [pics, setPics] = useState<Picture[]>(guest&&trial?trial.pics:[]),
     [ready, setReady] = useState(!old)
   const { run, busy, message } = useAction(),
     nav = useNavigate()
@@ -253,6 +265,7 @@ function Desk({ id, old }: { id: number; old?: Work }) {
     }
   }
   const results = useMemo(() => check(source), [source, pics])
+  useEffect(()=>{if(guest)trial={code,pics}},[guest,code,pics])
   function submit() {
     void run(async () => {
       if (!code.trim()) throw Error('请先填写作品代码')
@@ -275,7 +288,11 @@ function Desk({ id, old }: { id: number; old?: Work }) {
       {locked && (
         <Alert type="info" showIcon message={'已批改，作品已锁定　' + old.grade + '　' + old.comment} />
       )}
-      <Workspace
+      {pending&&trial&&<Alert type="info" message="试做区作品尚未导入" description="选择任务后可导入代码和图片，会替换当前编辑内容，提交前不会改变已交作品。" action={<div className="actions">
+        <Button disabled={!ready||locked} onClick={()=>{if(trial){apply(trial.code,1);setPics(trial.pics);trial=undefined;showPending(false);localStorage.removeItem(ns+'trial')}}}>导入试做作品</Button>
+        <Button type="text" onClick={()=>{trial=undefined;showPending(false)}}>放弃导入</Button></div>}/>}
+      {!locked&&ready&&<Composer draftKey={key} code={code} source={source} pics={pics} setPics={setPics} apply={apply}/>}
+      <Workspace insert={insert}
         code={code}
         pics={pics}
         onEdit={
@@ -287,17 +304,17 @@ function Desk({ id, old }: { id: number; old?: Work }) {
               }
         }
       />
-      {!locked && ready && <Images pics={pics} set={setPics} code={source} />}
-      <Checks
+
+      {code.trim()&&<Checks
         items={locked ? old!.check_result : results}
         version={locked ? old!.checker_version : VERSION}
-      />
+      />}
       <div className="bar submitbar">
         <small>
           {old ? '上次提交 ' + dateText(old.submitted_at) + '　' : ''}
           {locked ? '只读' : saved}
         </small>
-        <Button
+        {guest?<Button size="large" disabled={!code.trim()} type="primary" onClick={()=>{trial={code,pics};nav('/join')}}>加入班级并带入作品</Button>:<Button
           type="primary"
           size="large"
           icon={<SendOutlined />}
@@ -306,7 +323,7 @@ function Desk({ id, old }: { id: number; old?: Work }) {
           loading={busy}
         >
           {old ? '重新提交' : '提交作品'}
-        </Button>
+        </Button>}
       </div>
     </div>
   )
