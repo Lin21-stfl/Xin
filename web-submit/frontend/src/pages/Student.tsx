@@ -217,6 +217,7 @@ export function Studio(){
 function Desk({ id, old,guest=false }: { id: number; old?: Work;guest?:boolean }) {
   const key = ns + (guest?'trial':'draft:'+student()!.id+':'+id)
   const [pending,showPending]=useState(!!trial?.code.trim()&&!guest)
+  const [jump,setJump]=useState<{line:number}>()
   const [insert,setInsert]=useState<{line:number}>()
   function apply(code:string,line:number){
     setCode(code);setSource(code);setInsert({line})
@@ -292,7 +293,7 @@ function Desk({ id, old,guest=false }: { id: number; old?: Work;guest?:boolean }
         <Button disabled={!ready||locked} onClick={()=>{if(trial){apply(trial.code,1);setPics(trial.pics);trial=undefined;showPending(false);localStorage.removeItem(ns+'trial')}}}>导入试做作品</Button>
         <Button type="text" onClick={()=>{trial=undefined;showPending(false)}}>放弃导入</Button></div>}/>}
       {!locked&&ready&&<Composer draftKey={key} code={code} source={source} pics={pics} setPics={setPics} apply={apply}/>}
-      <Workspace insert={insert}
+      <Workspace jump={jump} insert={insert}
         code={code}
         pics={pics}
         onEdit={
@@ -305,7 +306,7 @@ function Desk({ id, old,guest=false }: { id: number; old?: Work;guest?:boolean }
         }
       />
 
-      {code.trim()&&<Checks
+      {code.trim()&&<Checks onLine={line=>setJump({line})}
         items={locked ? old!.check_result : results}
         version={locked ? old!.checker_version : VERSION}
       />}

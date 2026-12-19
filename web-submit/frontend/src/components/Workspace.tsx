@@ -1,8 +1,11 @@
 // CodeMirror 只在挂载时创建。学生编辑和教师只读查看共用预览实现。
 import { useEffect, useRef, useState, useMemo } from 'react'
 import { EditorState } from '@codemirror/state'
+import { syntaxTree } from '@codemirror/language'
+import { explain, type Lesson } from '../lib/lesson'
+import LineNote from './LineNote'
 import { basicSetup } from 'codemirror'
-import { EditorView, keymap,placeholder } from '@codemirror/view'
+import { EditorView, keymap,placeholder,lineNumbers } from '@codemirror/view'
 import { html } from '@codemirror/lang-html'
 import { indentWithTab, undo, redo, isolateHistory } from '@codemirror/commands'
 import { App, Button, Segmented } from 'antd'
@@ -18,8 +21,19 @@ import { Picture } from '../lib/assets'
 import { buildPreview } from '../lib/renderHtml'
 
 // 通过同一次编辑事务替换整段 HTML，Ctrl+Z 可撤回这次生成。
-type EditorProps={code:string;insert?:{line:number};onEdit?:(s:string)=>void;pics:Picture[]}
-function Source({code,insert,onEdit}:EditorProps){
+type EditorProps={code:string;jump?:{line:number};insert?:{line:number};onEdit?:(s:string)=>void;pics:Picture[]}
+// 行号、批注和键盘操作统一经过 CodeMirror 选区，保持光标和撤销历史一致。
+function focusAt(view:EditorView,anchor:number){
+ view.dispatch({selection:{anchor},effects:EditorView.scrollIntoView(anchor,{y:'nearest'})})
+ view.focus()
+}
+function go(view:EditorView,n:number){
+ const line=view.state.doc.line(Math.min(view.state.doc.lines,Math.max(n,1)))
+ focusAt(view,line.from+Math.max(0,line.text.search(/\S/)))
+}
+function Source({code,insert,onEdit,pics,jump}:EditorProps){
+  const [lesson,updateLesson]=useState<Lesson>()
+  const names=useRef<string[]>([])
   const host=useRef<HTMLDivElement>(null)
   const editor=useRef<EditorView>()
   const listener=useRef(onEdit)
@@ -28,17 +42,24 @@ function Source({code,insert,onEdit}:EditorProps){
   useEffect(()=>{
    const view=new EditorView({
     doc:code,parent:host.current!,
-    extensions:[basicSetup, EditorState.readOnly.of(!listener.current), html(),keymap.of([indentWithTab]),EditorView.lineWrapping,
+    extensions:[basicSetup,lineNumbers({domEventHandlers:{mousedown(view,block,event){
+       event.preventDefault()
+       go(view,view.state.doc.lineAt(block.from).number)
+       return true
+    }}}), EditorState.readOnly.of(!listener.current), html(),keymap.of([indentWithTab]),EditorView.lineWrapping,
     placeholder('在此粘贴 HTML，或在上方描述并生成网页。'),
     EditorView.contentAttributes.of({'aria-label':'HTML 代码'}),
-    EditorView.updateListener.of(e=>{if(e.docChanged)listener.current?.(e.state.doc.toString())})]
+    EditorView.updateListener.of(e=>{if(e.docChanged)listener.current?.(e.state.doc.toString())
+      if(e.docChanged||e.selectionSet||syntaxTree(e.state)!==syntaxTree(e.startState))
+       updateLesson(explain(e.state,names.current))})]
    })
    editor.current=view
    return()=>{view.destroy();editor.current=undefined}
   },[])
+  useEffect(()=>{names.current=pics.map(p=>p.name);if(editor.current)updateLesson(explain(editor.current.state,names.current))},[pics])
   useEffect(()=>{
     const view=editor.current
-    if(!view||!insert)return
+    if(!view||!insert||!listener.current)return
     const lines=code.split('\n')
     const at=lines.slice(0,insert.line-1).reduce((sum,l)=>sum+l.length+1,0)+(lines[insert.line-1]?.search(/\S/)||0)
     const anchor=Math.max(0,Math.min(at,code.length))
@@ -50,6 +71,11 @@ function Source({code,insert,onEdit}:EditorProps){
     })
     return ()=>cancelAnimationFrame(frame)
   },[insert])
+  useEffect(()=>{
+    if(!jump)return
+    const frame=requestAnimationFrame(()=>{if(editor.current)go(editor.current,jump.line)})
+    return ()=>cancelAnimationFrame(frame)
+  },[jump])
   function history(back:boolean){
     const view=editor.current
     if(!view)return
@@ -74,6 +100,7 @@ function Source({code,insert,onEdit}:EditorProps){
     <Button type="text" aria-label="复制代码" title="复制代码" disabled={!code} onClick={copy} icon={<CopyOutlined/>}/>
    </div></div>
    <div className="editor" ref={host}/>
+   {code&&lesson&&<LineNote lesson={lesson} go={n=>go(editor.current!,n)} focus={at=>focusAt(editor.current!,at)}/>}
   </div>
 }
 export function Preview({
@@ -131,7 +158,7 @@ export function Preview({
     </div>
   )
 }
-export function Workspace({code,pics,onEdit,insert}:EditorProps) {
+export function Workspace({code,pics,onEdit,insert,jump}:EditorProps) {
  const [tab,setTab]=useState('代码'),[render,update]=useState(code)
  const container=useRef<HTMLDivElement>(null)
  useEffect(()=>{
@@ -144,10 +171,15 @@ export function Workspace({code,pics,onEdit,insert}:EditorProps) {
   if(matchMedia('(max-width:767px)').matches)setTab('预览')
   requestAnimationFrame(()=>container.current?.scrollIntoView({block:'nearest'}))
  },[insert])
+ useEffect(()=>{
+  if(!jump)return
+  setTab('代码')
+  container.current?.scrollIntoView({block:'center'})
+ },[jump])
  return <div className="work" ref={container}>
    <div className="mobileTabs"><Segmented block options={['代码','预览']} value={tab} onChange={setTab}/></div>
    <div className={'split '+(tab==='代码'?'writing':'viewing')}>
-     <Source code={code} pics={pics} insert={insert} onEdit={onEdit}/>
+     <Source jump={jump} code={code} pics={pics} insert={insert} onEdit={onEdit}/>
      <div><Preview code={onEdit?render:code} pics={pics} onRefresh={()=>update(code)}/></div>
    </div>
  </div>

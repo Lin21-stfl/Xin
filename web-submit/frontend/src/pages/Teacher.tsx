@@ -165,6 +165,7 @@ export function Review() {
   return <ReviewItem key={id} id={id} />
 }
 function ReviewItem({ id }: { id: number }) {
+  const [jump,setJump]=useState<{line:number}>()
   const [w, set] = useState<Work>(),
     [grade, g] = useState(''),
     [text, t] = useState(''),
@@ -217,9 +218,9 @@ function ReviewItem({ id }: { id: number }) {
       <p className="meta">
         {w.class_name} · {dateText(w.submitted_at)} · 第 {w.submit_count} 次 · {statusText[w.status]}
       </p>
-      <Workspace code={w.html_content} pics={pics} />
+      <Workspace jump={jump} code={w.html_content} pics={pics} />
       <div className="grading">
-        <Checks items={w.check_result} version={w.checker_version} />
+        <Checks onLine={line=>setJump({line})} items={w.check_result} version={w.checker_version} />
         <section className="paper stack">
           <h2>评分与反馈</h2>
           <Radio.Group value={grade} onChange={(e) => g(e.target.value)} options={grades} />

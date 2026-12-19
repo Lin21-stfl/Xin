@@ -116,7 +116,7 @@ export function generate(options:Options, pics:Picture[]){
  put('    </header>')
  function figure(p:Picture,i:number){
    const cap=captions[i]||p.name.replace(/\.[^.]+$/,'')
-   const url=encodeURIComponent(p.name)
+   const url=p.name.replace(/[%?#]/g,encodeURIComponent)
    put('      <figure>','        <img src="./images/'+escape(url)+'" alt="'+escape(cap)+'" width="800">','        <figcaption>'+escape(cap)+'</figcaption>','      </figure>')
  }
  const showCover=pics.length>0&&!gallery

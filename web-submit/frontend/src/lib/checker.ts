@@ -2,7 +2,7 @@
 import { keyOf } from './assets'
 import { matchName, relative } from './renderHtml'
 import type { Check } from './model'
-export const VERSION = '1.0'
+export const VERSION = '1.1'
 type Token = { name: string; end: boolean; line: number; raw: string }
 const empty = new Set('area base br col embed hr img input link meta param source track wbr'.split(' '))
 export function tokenize(html: string) {
@@ -107,18 +107,20 @@ export function checkHtml(source: string, names: string[]): Check[] {
       h.length > 1 ? '建议只使用一个 h1 主标题' : '主标题已填写',
     )
   add('文本', ps >= 2 && ps <= 3 ? '通过' : '提醒', '目前有 ' + ps + ' 个段落，建议使用 2–3 个 p')
+  const imageTags=tokens.filter(t=>!t.end&&t.name==='img')
   const imgs = all('img'),
     keys = names.map(keyOf)
   if (!imgs.length) add('图片', '提醒', '试着添加一张图片')
   for (const [i, img] of imgs.entries()) {
     const src = img.getAttribute('src')?.trim() || '',
       title = '第 ' + (i + 1) + ' 张图'
-    if (!src) add('图片', '需修改', title + ' 缺少 src')
-    else if (!relative(src)) add('图片', '提醒', title + ' 请用已上传的本地图片，外链不会下载')
-    else if (!keys.includes(matchName(src))) add('图片', '需修改', src + ' 没找到，请上传同名图片')
-    else add('图片', '通过', title + ' 匹配成功')
-    if (!img.getAttribute('alt')?.trim()) add('图片', '需修改', title + ' 缺少 alt 说明')
-    if (!img.getAttribute('width')) add('图片', '提醒', title + ' 建议设置 width')
+    const at=imageTags.length===imgs.length?imageTags[i]?.line:undefined
+    if (!src) add('图片', '需修改', title + ' 缺少 src', at)
+    else if (!relative(src)) add('图片', '提醒', title + ' 请用已上传的本地图片，外链不会下载', at)
+    else if (!keys.includes(matchName(src))) add('图片', '需修改', src + ' 没找到，请上传同名图片', at)
+    else add('图片', '通过', title + ' 匹配成功', at)
+    if (!img.getAttribute('alt')?.trim()) add('图片', '需修改', title + ' 缺少 alt 说明', at)
+    if (!img.getAttribute('width')) add('图片', '提醒', title + ' 建议设置 width', at)
   }
   const links = all('a')
   if (!links.length) add('链接', '提醒', '建议添加超链接')
