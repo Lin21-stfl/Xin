@@ -2,6 +2,8 @@
 
 import getpass
 import hashlib
+import http.client
+import json
 import os
 import platform
 import re
@@ -229,37 +231,109 @@ def configure(demo, init=False):
     auth.validate_settings()
 
 
+def local_page(port, path):
+    # 端口的占用者可能是别的程序。只访问回环地址，既不使用代理也不跟随跳转。
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=1)
+    try:
+        conn.request("GET", path)
+        with conn.getresponse() as response:
+            if response.status == 200:
+                return response.read(16384)
+    except (OSError, http.client.HTTPException):
+        pass
+    finally:
+        conn.close()
+    return b""
+
+
+def healthy(port):
+    try:
+        result = json.loads(local_page(port, "/api/health"))
+        return (
+            isinstance(result, dict)
+            and result.get("code") == 0
+            and isinstance(result.get("data"), dict)
+            and result["data"].get("status") == "ok"
+        )
+    except (ValueError, RecursionError):
+        return False
+
+
+def running_demo(port):
+    # 只认本机演示构建的入口（包含资源版本），不能把正式站或其他网站当成演示。
+    index = OFFLINE / "demo" / "index.html"
+    try:
+        if not index.is_file():
+            dist = FRONT / "dist"
+            if not (dist / ".xin-build").read_text().startswith("1"):
+                return False
+            index = dist / "index.html"
+        expected = index.read_bytes()
+    except (OSError, UnicodeError):
+        return False
+    return (
+        b'id="root"' in expected and local_page(port, "/") == expected and healthy(port)
+    )
+
+
 def ready(port, proc):
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     for _ in range(80):
         if proc.poll() is not None:
             raise RuntimeError(f"服务提前退出，请检查端口 {port}、目录权限和上方日志")
-        try:
-            with opener.open(f"http://127.0.0.1:{port}/api/health", timeout=1) as r:
-                if r.status == 200 and b'"status":"ok"' in r.read():
-                    return
-        except OSError:
-            pass
+        if healthy(port):
+            return
         time.sleep(0.25)
     raise RuntimeError(f"端口 {port} 健康检查超时，请核对配置")
+
+
+def reuse_demo_if_busy(demo, port, api):
+    """检查两个端口。只有已验证的演示可以复用，其他冲突明确报错。"""
+    web_key = "DEMO_PORT" if demo else "WEB_PORT"
+    if not all(1 <= p <= 65535 for p in (port, api)) or api == port:
+        raise RuntimeError(f"{web_key} 和 API_PORT 应为不同的 1 至 65535 之间的端口")
+    for p, key in ((port, web_key), (api, "API_PORT")):
+        try:
+            with socket.socket() as sock:
+                # Windows 默认允许通配地址与单独的网卡地址重叠，预检时要排除这种情况。
+                if WIN and not demo and p == port:
+                    sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+                sock.bind(("127.0.0.1" if demo or p == api else "0.0.0.0", p))
+        except OSError as e:
+            if demo:
+                # 只有后端已监听而网页尚未就绪时，才给第一个启动窗口留出等待时间。
+                deadline = time.monotonic() + (2 if p == api else 0)
+                while True:
+                    if running_demo(port):
+                        return True
+                    if time.monotonic() >= deadline:
+                        break
+                    time.sleep(0.25)
+            raise RuntimeError(
+                f"端口 {p} 已占用或无权限（{key}），未停止任何已有服务。"
+                f"请检查原启动窗口，或在 backend/.env 中修改 {key}。"
+                + (
+                    "更换演示端口后浏览器会使用独立的本地数据。"
+                    if key == "DEMO_PORT"
+                    else ""
+                )
+            ) from e
+    return False
 
 
 def serve(demo):
     from backup import backup
 
-    exe = caddy()
     port = int(os.getenv("DEMO_PORT", "3000") if demo else os.getenv("WEB_PORT", "80"))
     api = int(os.getenv("API_PORT", "8000"))
-    if api == port:
-        raise RuntimeError("前后端端口不能相同")
-    for p in (port, api):
-        with socket.socket() as sock:
-            try:
-                sock.bind(("127.0.0.1" if demo or p == api else "0.0.0.0", p))
-            except OSError as e:
-                raise RuntimeError(
-                    f"端口 {p} 已占用或无权限，请修改 backend/.env"
-                ) from e
+    url = f"http://127.0.0.1:{port}"
+    if reuse_demo_if_busy(demo, port, api):
+        print(f"离线演示已在运行 {url} ，正在使用原服务。", flush=True)
+        if "--check" in sys.argv:
+            print("自检通过，原服务继续运行。", flush=True)
+        elif "--no-browser" not in sys.argv:
+            webbrowser.open(url)
+        return
+    exe = caddy()
     root = frontend("1" if demo else "0")
     os.environ.update(
         WEB_PORT=str(port),
@@ -301,7 +375,6 @@ def serve(demo):
             )
         )
         ready(port, procs[-1])
-        url = f"http://127.0.0.1:{port}"
         print(
             ("离线演示" if demo else "局域网服务")
             + " 已就绪 "
@@ -315,10 +388,8 @@ def serve(demo):
                 flush=True,
             )
         if "--check" in sys.argv:
-            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-            with opener.open(url, timeout=4) as page:
-                if b'id="root"' not in page.read():
-                    raise RuntimeError("前端入口不完整，请重新构建")
+            if b'id="root"' not in local_page(port, "/"):
+                raise RuntimeError("前端入口不完整，请重新构建")
             print("自检通过，准备停止测试服务", flush=True)
             return
         if "--no-browser" not in sys.argv:
