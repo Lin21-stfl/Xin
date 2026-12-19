@@ -1,4 +1,5 @@
 // 使用构建产物和本机独立无痕浏览器，不访问外网或个人资料。
+import { exchangeTest } from './exchange.mjs'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 import { existsSync, mkdirSync, copyFileSync } from 'node:fs'
@@ -67,6 +68,7 @@ try {
     .setInputFiles({ name: '校园.png', mimeType: 'image/png', buffer: Buffer.from(picture, 'base64') })
   await see('校园.png')
   await snap('composer')
+  await exchangeTest(p, click, see)
   await click('生成网页')
   const frame = p.frameLocator('iframe')
   await frame.locator('h1').getByText('校园里的春天').waitFor()

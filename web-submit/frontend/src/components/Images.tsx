@@ -82,11 +82,12 @@ export function Images({
         <small>JPG、PNG、GIF、WebP，每张不超过 5 MB，同名替换</small>
       </button>
       <div className="photos">
-        {pics.map((p) => (
+        {pics.map((p, i) => (
           <div key={p.name}>
             <img alt={p.name} src={p.url} />
             <span>
-              {p.name}
+              <span>{i + 1}. </span>
+              <span>{p.name}</span>
               <small>{names.includes(keyOf(p.name)) ? '已匹配' : '未使用'}</small>
             </span>
             <Button

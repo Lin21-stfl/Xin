@@ -3,7 +3,7 @@ import { keyOf } from './assets'
 import { matchName, relative } from './renderHtml'
 import type { Check } from './model'
 export const VERSION = '1.1'
-type Token = { name: string; end: boolean; line: number; raw: string }
+type Token = { start: number; name: string; end: boolean; line: number; raw: string }
 const empty = new Set('area base br col embed hr img input link meta param source track wbr'.split(' '))
 export function tokenize(html: string) {
   const list: Token[] = []
@@ -45,7 +45,7 @@ export function tokenize(html: string) {
     }
     const name = m[2].toLowerCase(),
       end = !!m[1]
-    list.push({ name, line: at, end, raw: html.slice(start, i) })
+    list.push({ start, name, line: at, end, raw: html.slice(start, i) })
     if (!end && ['script', 'style', 'textarea', 'title'].includes(name)) {
       const re = new RegExp('</' + name + '\\s*>', 'ig')
       re.lastIndex = i

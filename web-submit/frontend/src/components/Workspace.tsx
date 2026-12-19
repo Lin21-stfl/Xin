@@ -21,6 +21,7 @@ import {
   EyeOutlined,
 } from '@ant-design/icons'
 import { Picture } from '../lib/assets'
+import { copyText, saveText } from '../lib/exchange'
 import { buildPreview } from '../lib/renderHtml'
 
 // 通过同一次编辑事务替换整段 HTML，Ctrl+Z 可撤回这次生成。
@@ -125,18 +126,7 @@ function Source({ code, insert, onEdit, pics, jump }: EditorProps) {
   }
   async function copy() {
     try {
-      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(code)
-      else {
-        const temp = document.createElement('textarea')
-        temp.value = code
-        document.body.append(temp)
-        try {
-          temp.select()
-          if (!document.execCommand('copy')) throw Error()
-        } finally {
-          temp.remove()
-        }
-      }
+      await copyText(code)
       message.success('代码已复制')
     } catch {
       message.warning('复制失败，请在代码区全选并复制')
@@ -222,13 +212,7 @@ export function Preview({
             disabled={!code.trim()}
             icon={<DownloadOutlined />}
             onClick={() => {
-              const a = document.createElement('a')
-              a.href = URL.createObjectURL(
-                new Blob([buildPreview(code, pics, true)], { type: 'text/html;charset=utf-8' }),
-              )
-              a.download = '我的网页作品.html'
-              a.click()
-              setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+              saveText(buildPreview(code, pics, true), '我的网页作品.html', 'text/html')
             }}
           />
           <Button
