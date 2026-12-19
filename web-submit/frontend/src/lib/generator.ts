@@ -166,18 +166,20 @@ const escape = (text: string) =>
 const tidy = (s: string) => s.trim().replace(/^[“「《"『]+|[”」》"』。]+$/g, '')
 function parts(text: string) {
   const values: Record<string, string[]> = Object.create(null)
-  // 一行一项或用中文句号分隔。表格和列表中的分隔符保留给各自的解析器。
+  // 同一行可以有多个字段。问答内部允许完整的多句答案，避免后半句跑到正文。
   const rest: string[] = []
-  for (const block of text.split(
-    /[\n。]+|[，,；;](?=(?:主标题|标题|副标题|介绍|正文|段落|小标题|时间|地点|图注|表格|列表|链接文字|作者|背景色|问答)[：:])/,
-  )) {
-    const m = block
-      .trim()
-      .match(
-        /^(主标题|标题|副标题|介绍|正文|段落|小标题|时间|地点|图注|表格|列表|链接文字|作者|背景色|问答)\s*(?:为|是|叫做|叫|[：:])\s*(.+)$/,
-      )
-    if (m) (values[m[1]] ??= []).push(tidy(m[2]))
-    else if (block.trim()) rest.push(block.trim())
+  const keys =
+    '主标题|标题|副标题|介绍|正文|段落|小标题|时间|地点|图注|表格|列表|链接文字|作者|背景色|问答'
+  const marker = '(?:为|是|叫做|叫|[：:])'
+  const boundary = new RegExp('\\n+|[。，,；;](?=\\s*(?:' + keys + ')\\s*' + marker + ')')
+  const fieldPattern = new RegExp('^(' + keys + ')\\s*' + marker + '\\s*(.+)$')
+  for (const group of text.split(boundary)) {
+    const blocks = /^问答/.test(group.trim()) ? [group] : group.split(/。+/)
+    for (const block of blocks) {
+      const m = block.trim().match(fieldPattern)
+      if (m) (values[m[1]] ??= []).push(tidy(m[2]))
+      else if (block.trim()) rest.push(block.trim())
+    }
   }
   const field = (k: string) => values[k]?.[0] || ''
   const quoted = text.match(/[《“「"]([^》”」"\n]{1,64})[》”」"]/)?.[1]
