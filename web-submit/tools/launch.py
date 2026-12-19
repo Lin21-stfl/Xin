@@ -176,7 +176,7 @@ def frontend(mode):
     return FRONT / "dist"
 
 
-def configure(demo):
+def configure(demo, init=False):
     import auth
     from dotenv import dotenv_values
 
@@ -190,18 +190,12 @@ def configure(demo):
     if demo and not values.get("DEMO_PASSWORD_HASH"):
         changes["DEMO_ACCOUNT"] = "demo_" + secrets.token_hex(4)
         changes["DEMO_PASSWORD_HASH"] = auth.hash_password(secrets.token_urlsafe(24))
-    if not demo and not values.get("TEACHER_PASSWORD_HASH"):
-        account = input(
-            "首次配置，请输入教师账号（4–24 位字母、数字、下划线） "
-        ).strip()
-        if not auth.ACCOUNT.fullmatch(account):
-            raise RuntimeError("教师账号格式错误")
-        pwd = getpass.getpass("请输入教师密码（至少 12 位，输入不显示） ")
-        if len(pwd) < 12 or pwd != getpass.getpass("请再次输入密码 "):
-            raise RuntimeError("两次输入不一致或密码太短")
-        changes.update(
-            TEACHER_ACCOUNT=account, TEACHER_PASSWORD_HASH=auth.hash_password(pwd)
-        )
+    # 初始化只设置建号口令，个人教师账号从网页创建。兼容既有单教师环境。
+    if init or (not demo and not values.get("TEACHER_PASSWORD_HASH") and not values.get("TEACHER_REGISTRATION_HASH")):
+        pwd = getpass.getpass("请设置教师建号口令（至少 8 位，输入不显示） ")
+        if len(pwd) < 8 or not pwd.strip() or pwd != getpass.getpass("请再次输入建号口令 "):
+            raise RuntimeError("两次输入不一致或建号口令太短")
+        changes["TEACHER_REGISTRATION_HASH"] = auth.hash_password(pwd)
     if changes:
         content = CONFIG.read_text(encoding="utf-8")
         for k, v in changes.items():
@@ -354,7 +348,7 @@ def main():
         print("备份完成", backup(ROOT / "backups"))
         return 0
     demo = action == "demo"
-    configure(demo)
+    configure(demo, init=action=="init")
     if action == "init":
         print("已初始化 backend/.env")
         return 0

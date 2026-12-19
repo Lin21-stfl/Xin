@@ -90,17 +90,20 @@ base = f"http://{ip}:{web_port}"
 exe = shutil.which("caddy") or str(
     ROOT / "tools/bin" / ("caddy.exe" if os.name == "nt" else "caddy")
 )
+registration = secrets.token_urlsafe(18)
+created = {"account":secrets.token_hex(6), "password":secrets.token_urlsafe(14)}
 credentials = {"account": secrets.token_hex(6), "password": secrets.token_hex(16)}
 env = dict(
     os.environ,
     PI_DEMO_USERS_ENABLED="0",
+    TEACHER_REGISTRATION_HASH=auth.hash_password(registration),
     TEACHER_ACCOUNT=credentials["account"],
     TEACHER_PASSWORD_HASH=auth.hash_password(credentials["password"]),
     ASSET_SIGN_SECRET=secrets.token_hex(32),
     WEB_PORT=str(web_port),
     WEB_BIND=ip,
     API_UPSTREAM=f"127.0.0.1:{api_port}",
-    WEB_ROOT=(ROOT / "frontend/dist").as_posix(),
+    WEB_ROOT=(ROOT / "frontend" / os.getenv("TEST_DIST","dist")).as_posix(),
 )
 
 with tempfile.TemporaryDirectory() as tmp:
@@ -115,6 +118,9 @@ with tempfile.TemporaryDirectory() as tmp:
         test_env = dict(
             os.environ,
             TEST_URL=base,
+            TEST_REGISTRATION=registration,
+            TEST_CREATED_ACCOUNT=created["account"],
+            TEST_CREATED_PASSWORD=created["password"],
             TEST_ACCOUNT=credentials["account"],
             TEST_PASSWORD=credentials["password"],
             TEST_INVITE=room["invite_code"],
@@ -140,6 +146,7 @@ with tempfile.TemporaryDirectory() as tmp:
         snap = backup(Path(tmp) / "copies")
     for folder in (data, snap):
         with serve(folder) as token:
+            assert request("/api/auth/login", created)["role"]=="teacher"
             row = request(path, token=token)
             assert row["grade"] == "良好" and row["comment"] == "=1+2"
             assert request(row["assets"]["a.png"], raw=True) == pic

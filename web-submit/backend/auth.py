@@ -6,11 +6,12 @@ import os
 import re
 import secrets
 import threading
+import tempfile
 import time
 import uuid
 from pathlib import Path
 
-from dotenv import load_dotenv
+from dotenv import load_dotenv, dotenv_values
 from fastapi import Header, HTTPException
 
 ROOT = Path(__file__).resolve().parent
@@ -53,10 +54,64 @@ def credentials() -> tuple[str, str]:
     )
 
 
+def account_file() -> Path:
+    # 正式与单机服务分别使用各自数据卷。只将账号和加盐哈希写入后端私有环境文件。
+    return (ROOT / os.getenv("PI_DATA_DIR", "./data")).resolve() / "teachers.env"
+
+
+def read_accounts() -> dict[str, str]:
+    path = account_file()
+    if not path.exists():
+        return {}
+    values = dotenv_values(path, interpolate=False, encoding="utf-8")
+    return {k.removeprefix("ACCOUNT_"): v for k,v in values.items()
+            if k.startswith("ACCOUNT_") and v and valid_hash(v)}
+
+
+def register(account: str, password: str, invitation: str) -> None:
+    secret = os.getenv("TEACHER_REGISTRATION_HASH", "")
+    if not valid_hash(secret):
+        raise HTTPException(503, "本机尚未设置教师建号口令，请先运行初始化配置")
+    if not check_password(secret, invitation):
+        raise HTTPException(403, "教师建号口令不正确")
+    account = account.strip().lower()
+    if not ACCOUNT.fullmatch(account):
+        raise HTTPException(422, "账号须为 4–24 位字母、数字或下划线")
+    if not 8 <= len(password) <= 128 or not password.strip():
+        raise HTTPException(422, "登录密码须为 8–128 位")
+    if password == invitation:
+        raise HTTPException(422, "请设置与建号口令不同的个人登录密码")
+    hashed = hash_password(password)
+    # 与登录共用单进程锁，写完并刷盘后再原子替换，避免并发注册丢失账号。
+    with _lock:
+        accounts = read_accounts()
+        if account == credentials()[0] or account in accounts:
+            raise HTTPException(409, "该教师账号已存在，请换一个账号或直接登录")
+        accounts[account] = hashed
+        path = account_file()
+        path.parent.mkdir(parents=True,exist_ok=True)
+        with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, encoding="utf-8",
+                                         suffix=".env",delete=False) as f:
+            temp = Path(f.name)
+            for name, value in sorted(accounts.items()):
+                f.write(f"ACCOUNT_{name}={value}\n")
+            f.flush()
+            os.fsync(f.fileno())
+        try:
+            temp.replace(path)
+        finally:
+            temp.unlink(missing_ok=True)
+
+
 def validate_settings() -> None:
     account, stored = credentials()
-    if not ACCOUNT.fullmatch(account) or not valid_hash(stored):
+    registration = os.getenv("TEACHER_REGISTRATION_HASH", "")
+    if registration and not valid_hash(registration):
+        raise RuntimeError("建号口令哈希格式错误，请重新运行 init")
+    if (account or stored) and (not ACCOUNT.fullmatch(account) or not valid_hash(stored)):
         raise RuntimeError("教师账号或哈希无效，请检查 backend/.env 或运行初始化脚本")
+    if not stored and not registration and not read_accounts():
+        raise RuntimeError("尚未初始化教师建号口令，请运行 init")
     if len(os.getenv("ASSET_SIGN_SECRET", "")) < 32:
         raise RuntimeError("图片签名密钥须至少 32 个字符，请检查 backend/.env")
     if not os.getenv("PI_AUTH_TOKEN_TTL_HOURS", "12").isdigit():
@@ -65,11 +120,15 @@ def validate_settings() -> None:
 
 def login(account: str, password: str) -> str:
     expected, stored = credentials()
-    if (
-        not expected
-        or not check_password(stored, password)
-        or account.strip().lower() != expected
-    ):
+    name = account.strip().lower()
+    if not expected or name != expected:
+        with _lock:
+            stored = read_accounts().get(name, "")
+    # 未知账号也做一次相同开销的口令校验，不返回是否已注册。
+    if not stored:
+        hash_password(password)
+        raise HTTPException(401, "教师账号或密码错误")
+    if not check_password(stored, password):
         raise HTTPException(401, "教师账号或密码错误")
     token = uuid.uuid4().hex
     ttl = int(os.getenv("PI_AUTH_TOKEN_TTL_HOURS", "12"))

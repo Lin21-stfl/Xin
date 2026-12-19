@@ -12,6 +12,10 @@ class Login(BaseModel):
     password: str = Field(max_length=512)
 
 
+class Register(Login):
+    invitation: str = Field(max_length=512)
+
+
 class Code(BaseModel):
     invite_code: str = Field(pattern="^[a-zA-Z0-9]{8}$")
 

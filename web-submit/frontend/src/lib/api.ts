@@ -22,7 +22,7 @@ client.interceptors.request.use((config) => {
 client.interceptors.response.use(
   (r) => r,
   (err) => {
-    if (err.response?.status === 401 && err.config?.url !== '/auth/login') {
+    if (err.response?.status === 401 && !['/auth/login','/auth/register'].includes(err.config?.url)) {
       sessionStorage.removeItem(ns + 'teacher')
       location.replace('/teacher/login?expired=1')
     }
@@ -76,4 +76,12 @@ const real: typeof mock = {
       submit_count,
     }),
 }
-export const api = demo ? mock : real
+// 注册和真实登录只在后端核验，离线演示仍可使用不触碰真实数据的模拟入口。
+export async function registerTeacher(account:string,password:string,invitation:string) {
+  await post('/auth/register',{account,password,invitation})
+}
+export const api = demo ? {
+  ...mock,
+  login:real.login,
+  logout:async()=>{ if(teacher()!=='local')await real.logout(); await mock.logout() }
+} : real

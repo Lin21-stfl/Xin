@@ -28,6 +28,8 @@ import storage
 from app import app
 from backup import backup
 
+invite_secret = secrets.token_urlsafe(20)
+os.environ["TEACHER_REGISTRATION_HASH"] = auth.hash_password(invite_secret)
 password = secrets.token_hex(16)
 login = {"account": secrets.token_hex(5), "password": password}
 os.environ.update(
@@ -88,6 +90,25 @@ class API(unittest.TestCase):
                 "/api/submit", files=files, data={"payload": json.dumps(data)}
             )
         return self.c.post("/api/submit", json=data)
+
+    def test_account_registration(self):
+        # 独立测试注册窗口，绝不借用真实配置里的口令。
+        url = "/api/auth/register"
+        new = {"account": "Test_"+secrets.token_hex(3), "password": secrets.token_urlsafe(12)}
+        self.assertEqual(self.c.post(url,json=dict(new,invitation="incorrect")).status_code,403)
+        self.assertEqual(self.c.post(url,json=dict(new,invitation=invite_secret)).status_code,200)
+        self.assertEqual(self.c.post(url,json=dict(new,invitation=invite_secret)).status_code,409)
+        stored = auth.account_file().read_text()
+        self.assertNotIn(new["password"], stored)
+        self.assertNotIn(invite_secret, stored)
+        self.assertEqual(self.c.post("/api/auth/login",json=dict(new,password=invite_secret)).status_code,401)
+        token = self.c.post("/api/auth/login",json=new).json()["data"]["token"]
+        self.assertEqual(self.c.get("/api/teacher/classes",headers={"Authorization":"Bearer "+token}).status_code,200)
+        with sqlite3.connect(Path(TEMP.name)/"data.db") as db:
+            db.execute("DELETE FROM rate_limits")
+        for i in range(11):
+            r=self.c.post(url,json=dict(new,invitation="wrong"))
+            self.assertEqual(r.status_code, 403 if i<10 else 429)
 
     def test_identity_status_csv(self):
         self.assertRegex(self.code, r"^[a-zA-Z0-9]{8}$")

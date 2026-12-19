@@ -24,3 +24,5 @@ playwright-report/
 .DS_Store
 *.zip
 offline/
+# 多教师凭证文件仅保存在后端数据卷与私有备份中
+*.env

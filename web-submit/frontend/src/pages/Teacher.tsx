@@ -7,55 +7,53 @@ import { download } from '../lib/csv'
 import { Button, Input, Radio, Select, Empty, Spin } from 'antd'
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import { Work, Filters, Task, Room, dateText, ns, demo, grades, statusText } from '../lib/model'
-import { api } from '../lib/api'
+import { api,registerTeacher } from '../lib/api'
 import { useAction } from '../lib/ui'
-export function Login() {
-  const { run, busy } = useAction(),
-    nav = useNavigate()
-  const [account, setAccount] = useState(''),
-    [password, setPassword] = useState('')
-  return (
-    <form
-      className="paper small"
-      onSubmit={(e) => {
-        e.preventDefault()
-        void run(async () => {
-          const token = await api.login(account, password)
-          setPassword('')
-          sessionStorage.setItem(ns + 'teacher', token)
-          nav('/teacher/submissions')
-        })
-      }}
-    >
-      <h1>教师登录</h1>
-      {location.search.includes('expired') && <p>登录已失效，请重新登录</p>}
-      {demo ? (
-        <p>仅演示本浏览器的数据，无需真实教师凭证。</p>
-      ) : (
-        <>
-          <label htmlFor="account">教师账号</label>
-          <Input
-            id="account"
-            autoComplete="off"
-            value={account}
-            required
-            onChange={(e) => setAccount(e.target.value)}
-          />
-          <label htmlFor="password">密码</label>
-          <Input.Password
-            id="password"
-            autoComplete="off"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </>
-      )}
-      <Button type="primary" loading={busy} block size="large" htmlType="submit">
-        {demo ? '进入模拟教师端' : '登录'}
-      </Button>
-    </form>
-  )
+export function Login({registering=false}:{registering?:boolean}) {
+ const {run,busy,message}=useAction(),nav=useNavigate()
+ const [account,setAccount]=useState(''),[password,setPassword]=useState('')
+ const [invitation,setInvitation]=useState(''),[again,setAgain]=useState('')
+ function enter(token:string){
+   sessionStorage.setItem(ns+'teacher',token)
+   nav('/teacher/submissions',{replace:true})
+ }
+ function submit(){void run(async()=>{
+   const name=account.trim()
+   if(registering){
+    if(!/^[a-zA-Z0-9_]{4,24}$/.test(name))throw Error('账号须为 4–24 位字母、数字或下划线')
+    if(password.length<8)throw Error('个人登录密码至少需要 8 位')
+    if(password!==again)throw Error('两次输入的个人密码不一致')
+    await registerTeacher(name,password,invitation)
+    setInvitation('');setAgain('')
+    message.success('教师账号已创建')
+   }
+   enter(await api.login(name,password))
+   setPassword('')
+ })}
+ return <section className="teacherEntry">
+  <aside><h1>教师工作台</h1><p>发布任务、查看网页，给每份作品留下反馈。</p>
+  <img src="/campus.svg" alt="" /></aside>
+  <form className="teacherForm" onSubmit={e=>{e.preventDefault();submit()}} autoComplete="off">
+   <div className="authTabs">
+    <Link to="/teacher/login" aria-current={!registering?'page':undefined}>教师登录</Link>
+    <Link to="/teacher/register" aria-current={registering?'page':undefined}>创建账号</Link>
+   </div>
+   {location.search.includes('expired')&&<p>登录已失效，请重新登录</p>}
+   {registering&&<>
+    <p>使用学校提供的建号口令注册。每位教师单独设置登录密码。</p>
+    <label htmlFor="invitation">教师建号口令</label>
+    <Input.Password id="invitation" required autoComplete="off" placeholder="仅创建账号时使用" maxLength={512} value={invitation} onChange={e=>setInvitation(e.target.value)}/>
+   </>}
+   <label htmlFor="account">教师账号</label>
+   <Input id="account" autoCapitalize="off" autoComplete="off" required maxLength={24} placeholder={registering?'4–24 位字母、数字或下划线':'请输入账号'} value={account} onChange={e=>setAccount(e.target.value)}/>
+   <label htmlFor="password">{registering?'设置个人密码':'登录密码'}</label>
+   <Input.Password id="password" autoComplete={registering?'new-password':'off'} maxLength={128} required value={password} placeholder={registering?'至少 8 位，与建号口令不同':'请输入登录密码'} onChange={e=>setPassword(e.target.value)}/>
+   {registering&&<><label htmlFor="again">确认个人密码</label><Input.Password id="again" required maxLength={128} autoComplete="new-password" value={again} onChange={e=>setAgain(e.target.value)}/></>}
+   <Button type="primary" loading={busy} block size="large" htmlType="submit">{registering?'创建教师账号并登录':'登录'}</Button>
+   {demo&&<><small>当前为单机演示，账号和班级数据与正式服务隔离。</small>
+    {!registering&&<Button onClick={()=>enter('local')}>进入模拟教师端</Button>}</>}
+  </form>
+ </section>
 }
 const filterKey = ns + 'filters'
 export function Inbox() {

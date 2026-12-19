@@ -631,3 +631,34 @@ details {
     min-width: 120px;
   }
 }
+/* 学生、教师是两个独立的工作区，入口在各页面右上方保持一致。 */
+.roleSwitch{display:inline-flex;background:var(--bg);padding:3px;gap:2px;border-radius:11px;border:1px solid var(--edge)}
+.roleSwitch .ant-btn{height:33px;padding-inline:12px}
+.teacherTitle{font:700 20px var(--serif);color:var(--blue)}
+.teacherEntry{display:grid;grid-template-columns:1.12fr 1fr;max-width:970px;margin:4vh auto;background:var(--paper);border:1px solid var(--edge);border-radius:16px;overflow:hidden;box-shadow:0 6px var(--faint)}
+.teacherEntry aside{display:flex;flex-direction:column;justify-content:center;gap:12px;background:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;padding:40px;border-right:1px solid var(--edge)}
+.teacherEntry aside h1{font-size:42px;color:var(--blue)}
+.teacherEntry aside img{width:100%;margin-top:30px}
+.teacherForm{display:grid;gap:10px;padding:40px;align-content:center;min-width:0}
+.teacherForm .ant-btn-primary{margin-top:12px}
+.authTabs{display:flex;gap:28px;margin-bottom:10px;border-bottom:1px solid var(--edge)}
+.authTabs a{font-size:19px;font-weight:600;color:var(--muted);padding:8px 0}
+.authTabs a[aria-current]{color:var(--blue);border-bottom:3px solid}
+.teacherForm p{font-size:14px}
+@media(max-width:1140px){.tools .mode{display:none}.teacherTop nav{gap:18px}}
+@media(max-width:960px){.teacherTitle{font-size:17px}.teacherForm{padding:26px}.teacherEntry aside{padding:22px}}
+@media(max-width:767px){
+  .roleSwitch .ant-btn{padding:0 7px;height:31px}
+  .tools .ant-btn .ant-btn-icon{display:none}
+  .tools .leaveStaff .ant-btn-icon{display:inline}
+  .tools .leaveStaff span:not(.ant-btn-icon){display:none}
+  .teacherEntry{display:block;margin:5px 0}
+  .teacherEntry aside{border:none;border-bottom:1px solid var(--edge)}
+  .teacherEntry aside img,.teacherTitle{display:none}
+  .teacherEntry aside h1{font-size:26px}
+  .teacherTop nav:has(.teacherTitle){display:none}
+  .teacherTop:has(.teacherTitle){padding-bottom:16px}
+  .teacherForm{padding:22px}
+  .teacherTop .brand{font-size:15px}
+}
+@media(max-width:365px){.brand,.teacherTop .brand{font-size:14px;gap:4px}.logo{width:27px;line-height:29px}.tools .roleSwitch .ant-btn{padding-inline:4px;font-size:12px}}

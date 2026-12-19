@@ -33,6 +33,9 @@ def backup(destination: Path, daily=False):
                 src.close()
                 out.close()
             shutil.copytree(UPLOADS, temp / "uploads")
+            accounts = DB.parent / "teachers.env"
+            if accounts.exists():
+                shutil.copy2(accounts, temp / "teachers.env")
         temp.rename(target)
     except BaseException:
         shutil.rmtree(temp, ignore_errors=True)

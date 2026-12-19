@@ -11,7 +11,7 @@ import {
   useNavigate,
 } from 'react-router-dom'
 import { Button } from 'antd'
-import { BookOutlined, ReadOutlined, DisconnectOutlined } from '@ant-design/icons'
+import { BookOutlined, ReadOutlined, DisconnectOutlined, UserOutlined, LogoutOutlined } from '@ant-design/icons'
 import { demo, student, teacher, ns } from './lib/model'
 import { api } from './lib/api'
 import { Home, MyWorks, Submit } from './pages/Student'
@@ -21,7 +21,8 @@ import { Login, Review, Inbox } from './pages/Teacher'
 export default function Platform() {
   const navigate = useNavigate(),
     location = useLocation()
-  const staff = location.pathname.startsWith('/teacher') && teacher(),
+  const teacherPage = location.pathname.startsWith('/teacher')
+  const staff = teacherPage && teacher(),
     me = student()
   useEffect(() => {
     // 同源另一标签页切换了身份时，禁止旧页面以新学生身份意外提交。
@@ -34,8 +35,8 @@ export default function Platform() {
   return (
     <>
       <header>
-        <div className="top wrap">
-          <Link className="brand" to="/">
+        <div className={'top wrap '+(teacherPage?'teacherTop':'')}>
+          <Link className="brand" to={teacherPage?'/teacher':'/'}>
             <span className="logo">&lt;/&gt;</span>网页作品提交平台
           </Link>
           <nav>
@@ -45,12 +46,12 @@ export default function Platform() {
                 <NavLink to="/teacher/classes">班级管理</NavLink>
                 <NavLink to="/teacher/assignments">任务管理</NavLink>
               </>
-            ) : (
+            ) : teacherPage ? <span className="teacherTitle">教师工作台</span> : (
               <>
                 <NavLink to="/" end>
                   首页
                 </NavLink>
-                <NavLink to={me ? '/submit' : '/join'}>提交作品</NavLink>
+                <NavLink to={me ? '/submit' : '/studio'}>网页创作</NavLink>
                 <NavLink to="/me">我的提交</NavLink>
               </>
             )}
@@ -61,11 +62,17 @@ export default function Platform() {
                 <DisconnectOutlined /> 离线演示
               </span>
             )}
-            {staff ? (
-              <Button
+            <div className="roleSwitch" role="group" aria-label="选择使用身份">
+              <Button type={!teacherPage?'primary':'text'} aria-pressed={!teacherPage} icon={<UserOutlined/>} onClick={()=>{if(teacherPage) navigate(me?'/submit':'/')}}>学生端</Button>
+              <Button type={teacherPage?'primary':'text'} aria-pressed={teacherPage} icon={<ReadOutlined/>} onClick={()=>{if(!teacherPage)navigate('/teacher/submissions')}}>教师端</Button>
+            </div>
+            {staff && (
+              <Button className="leaveStaff" icon={<LogoutOutlined/>} title="退出教师端"
                 onClick={async () => {
                   try {
                     await api.logout()
+                  } catch {
+                    // 令牌过期时也允许清除本地会话。
                   } finally {
                     sessionStorage.removeItem(ns + 'teacher')
                     navigate('/')
@@ -73,10 +80,6 @@ export default function Platform() {
                 }}
               >
                 退出教师端
-              </Button>
-            ) : (
-              <Button icon={<ReadOutlined />} onClick={() => navigate('/teacher/submissions')}>
-                教师端
               </Button>
             )}
           </div>
@@ -90,7 +93,8 @@ export default function Platform() {
             <Route path="/submit" element={<Submit />} />
             <Route path="/me" element={<MyWorks />} />
           </Route>
-          <Route path="/teacher/login" element={<Login />} />
+          <Route path="/teacher/login" element={<Login key="sign-in" />} />
+          <Route path="/teacher/register" element={<Login key="register" registering />} />
           <Route
             path="/teacher"
             element={teacher() ? <Outlet /> : <Navigate to="/teacher/login" replace />}

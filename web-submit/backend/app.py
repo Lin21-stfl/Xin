@@ -24,7 +24,7 @@ from fastapi import (
 )
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
-from models import Code, Join, Login, Submit
+from models import Code, Join, Login, Register, Submit
 from pydantic import ValidationError
 from shared import SELECT_WORK, ok, task_list, work
 from starlette.concurrency import run_in_threadpool
@@ -93,7 +93,7 @@ def attempt(request, kind):
         )
         if db.execute(
             "SELECT attempts FROM rate_limits WHERE key=?", (key,)
-        ).fetchone()[0] > (10 if kind == "login" else 60):
+        ).fetchone()[0] > (10 if kind in {"login", "register"} else 60):
             raise HTTPException(429, "尝试过于频繁，请一分钟后重试")
     return key
 
@@ -111,6 +111,14 @@ def login(req: Login, request: Request):
     token = auth.login(req.account, req.password)
     success(key)
     return ok({"token": token, "role": "teacher"})
+
+
+@app.post("/api/auth/register")
+def register(req: Register, request: Request):
+    key = attempt(request, "register")
+    auth.register(req.account, req.password, req.invitation)
+    success(key)
+    return ok({"created": True})
 
 
 @app.post("/api/auth/logout")

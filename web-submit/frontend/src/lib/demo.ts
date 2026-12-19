@@ -42,7 +42,7 @@ function mine(s: State) {
   return found
 }
 function staff() {
-  if (teacher() !== 'local') throw Error('请先进入模拟教师端')
+  if (!teacher()) throw Error('请先进入模拟教师端')
   return read()
 }
 function room(s: State, code: string) {

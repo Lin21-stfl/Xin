@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 const live = process.env.TEST_URL
 const server = live
   ? null
-  : await preview({ preview: { host: '127.0.0.1', port: 4191, strictPort: true } })
+  : await preview({ build:{outDir:process.env.TEST_DIST||'dist'},preview: { host: '127.0.0.1', port: 4191, strictPort: true } })
 const baseURL = live || 'http://127.0.0.1:4191'
 const executablePath = [
   process.env.CHROME_PATH,
@@ -137,6 +137,16 @@ try {
   await submit(1)
   await click('教师端')
   if (live) {
+    if(process.env.TEST_REGISTRATION){
+      await click('创建账号')
+      await p.locator('#invitation').fill(process.env.TEST_REGISTRATION)
+      await p.locator('#account').fill(process.env.TEST_CREATED_ACCOUNT)
+      await p.locator('#password').fill(process.env.TEST_CREATED_PASSWORD)
+      await p.locator('#again').fill(process.env.TEST_CREATED_PASSWORD)
+      await click('创建教师账号并登录')
+      await see('作品批改')
+      await click('退出教师端'); await click('教师端')
+    }
     await p.locator('#account').fill(process.env.TEST_ACCOUNT)
     await p.locator('#password').fill(process.env.TEST_PASSWORD)
     await click('登录')
