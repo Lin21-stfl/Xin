@@ -139,15 +139,6 @@
   outline: 1px solid var(--ink);
   outline-offset: 3px;
 }
-.ideaHelp {
-  margin-top: 10px;
-}
-.ideaHelp small {
-  font-size: 13px;
-}
-.ideaSettings .ant-btn-primary {
-  min-width: 158px;
-}
 .desk .compact .ideaHead h2 {
   font-size: 18px;
 }
@@ -193,9 +184,6 @@ main.wrap:has(.desk) {
 @media (max-width: 767px) {
   .presets {
     gap: 6px;
-  }
-  .ideaSettings .ant-btn-primary {
-    width: 100%;
   }
   .ideaSettings .ant-segmented-item-label {
     padding-inline: 8px;
@@ -426,11 +414,9 @@ main.wrap:has(.desk) {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-/* 方舟创作采用显式文件交接。导入候选和编辑器原稿分开显示。 */
+/* 创作稿先预览，确认后再写入编辑器。 */
 .exchangeActions,
-.exchangeFooter,
-.toolRoute,
-.toolRoute > span {
+.exchangeFooter {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -440,41 +426,6 @@ main.wrap:has(.desk) {
   margin-left: auto;
   gap: 6px;
 }
-.lastDraft {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: min(36vw, 375px);
-  white-space: nowrap;
-}
-.exchangeMode.ant-segmented {
-  padding: 4px;
-  background: #efe9db;
-}
-.exchangeMode .ant-segmented-item-selected {
-  color: var(--blue);
-  font-weight: 600;
-}
-.toolRoute {
-  gap: 18px;
-  margin-top: 16px;
-  padding: 11px 16px;
-  color: #254568;
-  background: #eef3fb;
-  border-left: 3px solid var(--blue);
-  font-size: 14px;
-}
-.toolRoute b {
-  background: var(--blue);
-  color: white;
-  border-radius: 50%;
-  text-align: center;
-  font: 600 13px/22px var(--code);
-  width: 22px;
-}
-.toolRoute > .anticon {
-  color: #7895b5;
-  font-size: 11px;
-}
 .exchangeFooter {
   justify-content: flex-end;
   padding-top: 8px;
@@ -482,12 +433,6 @@ main.wrap:has(.desk) {
 .exchangeFooter small {
   margin-right: auto;
 }
-.briefBody {
-  display: grid;
-  gap: 14px;
-  padding-top: 10px;
-}
-.briefBody textarea,
 .importSource textarea {
   font: 14px/1.65 var(--code);
   background: white !important;
@@ -565,24 +510,6 @@ main.wrap:has(.desk) {
   color: var(--muted);
 }
 @media (max-width: 767px) {
-  .toolRoute {
-    font-size: 13px;
-    gap: 7px;
-    padding: 8px 10px;
-    display: grid;
-  }
-  .toolRoute > .anticon {
-    display: none;
-  }
-  .toolRoute b {
-    font-size: 12px;
-    width: 19px;
-    line-height: 19px;
-  }
-  .ideaHead .exchangeMode .ant-segmented-item-label {
-    font-size: 13px;
-    padding: 0 7px;
-  }
   .exchangeActions {
     margin-left: 0;
     justify-content: space-between;
@@ -625,52 +552,7 @@ main.wrap:has(.desk) {
     z-index: 2;
   }
 }
-.generateActions,
-.ideaHelp {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.generateActions .ant-btn-primary {
-  min-width: 129px;
-}
-.ideaSettings .ideaOption {
-  gap: 9px;
-}
-.ideaHelp {
-  border-top: 1px dashed var(--edge);
-  margin-top: 14px;
-  padding-top: 10px;
-}
-.trySolar {
-  font:
-    600 14px 'Microsoft YaHei',
-    sans-serif;
-  padding: 3px 0;
-  border: none;
-  background: transparent;
-  color: var(--blue);
-  cursor: pointer;
-}
-.trySolar:hover {
-  text-decoration: underline;
-}
-.trySolar::before {
-  content: '✦';
-  margin-right: 6px;
-}
 @media (max-width: 767px) {
-  .generateActions {
-    width: 100%;
-    flex-wrap: nowrap;
-  }
-  .generateActions .ant-btn {
-    flex: 1;
-    min-width: 0;
-    padding: 4px;
-    font-size: 15px;
-  }
   .ideaSettings .ideaOption {
     gap: 6px;
   }
@@ -678,7 +560,115 @@ main.wrap:has(.desk) {
     padding-inline: 6px;
     font-size: 14px;
   }
-  .ideaHelp {
-    gap: 4px;
+}
+.modelTag {
+  color: #235697;
+  background: #eaf1fd;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 5px;
+}
+.creationFields {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+.creationFields:disabled {
+  opacity: 0.7;
+}
+.promptBox {
+  background: #eff4fb;
+  color: #183d6a;
+  padding: 9px 14px;
+  border-left: 3px solid var(--blue);
+  margin-top: 14px;
+}
+.promptBox .bar {
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+.promptToggle {
+  color: var(--blue);
+  font:
+    600 14px 'Microsoft YaHei',
+    sans-serif;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+  padding: 0;
+}
+.promptBox .bar > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.promptBox .ant-input {
+  margin: 10px 0 2px;
+  background: white;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.creationGo {
+  margin-top: 16px;
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  align-items: center;
+}
+.creationGo .ant-btn {
+  min-width: 154px;
+}
+.creationGo small {
+  font-size: 14px;
+}
+.streamPanel {
+  background: #182839;
+  color: #d2ecff;
+  padding: 16px;
+  margin-top: 14px;
+  border-radius: 9px;
+  font-size: 14px;
+}
+.streamPanel pre {
+  font: 13px/1.6 var(--code);
+  max-height: 110px;
+  white-space: pre-wrap;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  overflow-wrap: anywhere;
+  margin: 8px 0 0;
+}
+@media (max-width: 767px) {
+  .composer .modelTag {
+    font-size: 12px;
+  }
+  .creationGo {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .creationGo .ant-btn {
+    width: 100%;
+  }
+  .creationGo small {
+    font-size: 13px;
+  }
+  .promptBox {
+    padding: 9px;
+  }
+  .promptBox .bar > span {
+    display: none;
+  }
+  .exchangeActions {
+    flex-wrap: wrap;
+  }
+  .ideaHead h2 {
+    white-space: nowrap;
   }
 }

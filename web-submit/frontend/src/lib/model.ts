@@ -47,8 +47,7 @@ export type Work = {
 export type Draft = Pick<Work, 'assignment_id' | 'html_content' | 'check_result' | 'checker_version'>
 export type Decision = { grade: string; comment: string; return_reason: string }
 export type Filters = { class_id?: number; assignment_id?: number; status?: Status; name?: string }
-export const demo = import.meta.env.VITE_DEMO_MODE === '1'
-export const ns = demo ? 'xin-demo:' : 'xin-live:'
+export const ns = 'xin-live:'
 export const dateText = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString('zh-CN', { hour12: false }) : '不限时'
 // 局域网普通 HTTP 下可能没有 crypto.randomUUID，使用随机字节构造 UUID v4。

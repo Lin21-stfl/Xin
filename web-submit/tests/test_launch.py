@@ -1,4 +1,4 @@
-"""在回环地址模拟第二次启动，检查演示复用、端口冲突和自检行为。"""
+"""在回环地址模拟第二次启动，检查服务复用、端口冲突和自检行为。"""
 
 import socket
 import sys
@@ -37,14 +37,17 @@ class Reopen(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         folder = Path(tmp.name)
-        self.start_patch(patch.object(launch, "OFFLINE", folder))
         self.start_patch(patch.object(launch, "FRONT", folder))
-        self.index = folder / "demo" / "index.html"
+        self.index = folder / "dist" / "index.html"
         self.index.parent.mkdir()
         self.site = ThreadingHTTPServer(("127.0.0.1", 0), Site)
         self.addCleanup(self.site.server_close)
-        self.site.home = b'<div id="root"></div><script src="/assets/demo.js"></script>'
-        self.site.health = b'{"code":0,"data":{"status":"ok"}}'
+        self.site.home = (
+            b'<div id="root"></div><script src="/assets/production.js"></script>'
+        )
+        self.site.health = (
+            b'{"code":0,"data":{"status":"ok","platform":"web-submit","model":"ready"}}'
+        )
         self.site.paths = []
         self.site.redirect = False
         self.index.write_bytes(self.site.home)
@@ -54,7 +57,7 @@ class Reopen(unittest.TestCase):
         self.addCleanup(self.site.shutdown)
         self.port = self.site.server_port
         self.start_patch(
-            patch.dict(launch.os.environ, DEMO_PORT=str(self.port), API_PORT="8000")
+            patch.dict(launch.os.environ, WEB_PORT=str(self.port), API_PORT="8000")
         )
         self.browser = self.start_patch(patch.object(launch.webbrowser, "open"))
         self.start_patch(
@@ -67,58 +70,54 @@ class Reopen(unittest.TestCase):
 
     def test_reopen(self):
         with patch.object(sys, "argv", ["launch.py"]):
-            launch.serve(True)
+            launch.serve()
         self.browser.assert_called_once_with(f"http://127.0.0.1:{self.port}")
-        self.assertEqual(self.site.paths, ["/", "/api/health"])
+        self.assertEqual(self.site.paths, ["/api/health", "/"])
         self.assertTrue(launch.healthy(self.port))
 
     def test_no_browser(self):
         for flag in ("--check", "--no-browser"):
-            with patch.object(sys, "argv", ["launch.py", "demo", flag]):
-                launch.serve(True)
+            with patch.object(sys, "argv", ["launch.py", flag]):
+                launch.serve()
         self.browser.assert_not_called()
 
     def test_unrelated_site_or_broken_backend(self):
         self.site.redirect = True
-        with self.assertRaisesRegex(RuntimeError, "DEMO_PORT"):
-            launch.serve(True)
-        self.assertEqual(self.site.paths, ["/"])
+        with self.assertRaisesRegex(RuntimeError, "WEB_PORT"):
+            launch.serve()
+        self.assertNotIn("/other", self.site.paths)
         self.site.redirect = False
         self.site.health = b'{"code":0,"data":{"status":"down"}}'
-        with self.assertRaisesRegex(RuntimeError, "DEMO_PORT"):
-            launch.serve(True)
+        with self.assertRaisesRegex(RuntimeError, "WEB_PORT"):
+            launch.serve()
         self.site.home = b'<div id="root"></div>'
-        self.site.health = b'{"code":0,"data":{"status":"ok"}}'
-        with self.assertRaisesRegex(RuntimeError, "DEMO_PORT"):
-            launch.serve(True)
+        self.site.health = (
+            b'{"code":0,"data":{"status":"ok","platform":"web-submit","model":"ready"}}'
+        )
+        with self.assertRaisesRegex(RuntimeError, "WEB_PORT"):
+            launch.serve()
         self.browser.assert_not_called()
 
-    def test_source_build_mode(self):
-        dist = launch.FRONT / "dist"
-        dist.mkdir()
-        self.index.replace(dist / "index.html")
-        stamp = dist / ".xin-build"
-        stamp.write_text("0build")
-        self.assertFalse(launch.running_demo(self.port))
-        stamp.write_text("1build")
-        self.assertTrue(launch.running_demo(self.port))
+    def test_old_service(self):
+        self.site.health = b'{"code":0,"data":{"status":"ok"}}'
+        self.assertFalse(launch.running_platform(self.port))
         with self.assertRaisesRegex(RuntimeError, "WEB_PORT"):
-            launch.reuse_demo_if_busy(False, self.port, 8000)
+            launch.reuse_if_busy(self.port, 8000)
 
     def test_api_busy(self):
         with socket.socket() as unused:
             unused.bind(("127.0.0.1", 0))
             port = unused.getsockname()[1]
         with self.assertRaisesRegex(RuntimeError, "API_PORT"):
-            launch.reuse_demo_if_busy(True, port, self.port)
+            launch.reuse_if_busy(port, self.port)
         self.assertEqual(self.site.paths, [])
 
     def test_second_window_during_startup(self):
         with socket.socket() as unused:
             unused.bind(("127.0.0.1", 0))
             port = unused.getsockname()[1]
-        with patch.object(launch, "running_demo", side_effect=[False, True]):
-            self.assertTrue(launch.reuse_demo_if_busy(True, port, self.port))
+        with patch.object(launch, "running_platform", side_effect=[False, True]):
+            self.assertTrue(launch.reuse_if_busy(port, self.port))
 
 
 if __name__ == "__main__":

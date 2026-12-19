@@ -1,17 +1,10 @@
 // 使用构建产物和本机独立无痕浏览器，不访问外网或个人资料。
-import { exchangeTest } from './exchange.mjs'
+import { creationTest } from './creation.mjs'
 import { chromium } from 'playwright'
-import { preview } from 'vite'
-import { existsSync, mkdirSync, copyFileSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
-const live = process.env.TEST_URL
-const server = live
-  ? null
-  : await preview({
-      build: { outDir: process.env.TEST_DIST || 'dist' },
-      preview: { host: '127.0.0.1', port: 4191, strictPort: true },
-    })
-const baseURL = live || 'http://127.0.0.1:4191'
+const baseURL = process.env.TEST_URL
+if (!baseURL || !process.env.TEST_INVITE) throw Error('请从 tests/lan.py 启动真实服务与浏览器测试。')
 const executablePath = [
   process.env.CHROME_PATH,
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -55,26 +48,8 @@ try {
     c.getContext('2d').drawImage(img, 0, 0, 660, 275)
     return c.toDataURL('image/png').split(',')[1]
   })
-  if (!live) await ctx.setOffline(true)
   await click('先试做一个网页')
-  await click('校园介绍')
-  await p
-    .locator('#description')
-    .fill(
-      '做一个蓝色的图文网页《校园里的春天》。介绍：沿着教学楼前的小径，看看校园的新变化。\n正文：春天的第一朵花开在操场边，课间我们常在这里画自然笔记。\n列表：观察新芽、记录花期、拍摄校园照片。\n图注：钟楼前的花园',
-    )
-  await p
-    .locator('input[type=file]')
-    .setInputFiles({ name: '校园.png', mimeType: 'image/png', buffer: Buffer.from(picture, 'base64') })
-  await see('校园.png')
-  await snap('composer')
-  await exchangeTest(p, click, see)
-  await click('生成网页')
   const frame = p.frameLocator('iframe')
-  await frame.locator('h1').getByText('校园里的春天').waitFor()
-  await frame.locator('img').evaluate((e) => e.decode())
-  assert.equal(await frame.locator('li').count(), 3)
-  assert.equal(await frame.locator('figcaption').textContent(), '钟楼前的花园')
   const lineInput = p.getByRole('textbox', { name: '跳转到行' })
   const notes = p.locator('.lineNote')
   const gotoLine = async (n) => {
@@ -82,77 +57,19 @@ try {
     await lineInput.press('Enter')
   }
   const noteButton = (name) => notes.getByRole('button', { name, exact: true })
-  await see('一级标题')
-  const h1 = Number(await lineInput.inputValue())
-  await snap('lesson')
-  await noteButton('讲解 文字').click()
-  await see('h1 元素中')
-  await noteButton('下一行').click()
-  assert.equal(await lineInput.inputValue(), String(h1 + 1))
-  await p.keyboard.press('ArrowUp')
-  assert.equal(await lineInput.inputValue(), String(h1))
-  // 每条生成行均应有针对性的说明，包括选择器、花括号、标题、属性和正文。
-  await gotoLine(1)
-  const count = Number((await notes.locator('.lineNav form span').innerText()).split('/')[1])
-  for (let i = 1; i <= count; i++) {
-    assert.equal(await lineInput.inputValue(), String(i))
-    const fragment = await notes.locator('.fragments button[aria-pressed=true]').innerText()
-    assert(!['代码片段', '语法提示', '空行'].includes(fragment), '未解释第 ' + i + ' 行')
-    if (i < count) await noteButton('下一行').press('Enter')
-  }
-  console.log('PASS annotations on all ' + count + ' generated lines')
-  await gotoLine(9)
-  await see('填充元素背景')
-  await p.locator('.cm-lineNumbers').getByText('8', { exact: true }).click()
-  await see('这组 CSS 样式')
-  await notes.getByText('对应第', { exact: false }).click()
-  await see('结束 body 的样式')
-  await gotoLine(h1)
-  await p.locator('.cm-line').locator('span').filter({ hasText: '校园.png' }).first().click()
-  await see('已匹配上传的')
-  await noteButton('讲解 alt').click()
-  await see('图片不能显示')
-  await p.setViewportSize({ width: 390, height: 844 })
-  await snap('mobile-lesson')
-  assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-  await p.setViewportSize({ width: 1360, height: 850 })
-  await p.getByRole('button', { name: '撤销', exact: true }).click()
-  await p.locator('.cm-placeholder').waitFor()
-  await p.getByRole('button', { name: '重做', exact: true }).click()
-  await see('代码草稿已保存')
-  const exportEvent = p.waitForEvent('download')
-  await p.getByRole('button', { name: '下载网页' }).click()
-  const exportFile = await (await exportEvent).path()
-  copyFileSync(exportFile, 'test-results/sample.html')
-  const sample = await ctx.newPage()
-  await sample.setViewportSize({ width: 920, height: 690 })
-  await sample.setContent((await import('node:fs')).readFileSync(exportFile, 'utf8'))
-  await sample.locator('img').evaluate((img) => img.decode())
-  await sample.screenshot({ path: 'test-results/webpage.png', fullPage: true })
-  await sample.close()
-  await gotoLine(h1 + 5)
-  await noteButton('讲解 src').click()
-  await snap('generated')
-  console.log('PASS line and fragment annotations, paired jumps, keyboard, mobile and exported page')
-  await p.locator('iframe').screenshot({ path: 'test-results/result.png' })
-  await click('调整描述与图片')
-  await click('社团海报')
-  await click('生成网页')
-  await click('替换代码')
-  await frame.locator('table').waitFor()
-  await frame.locator('h1').getByText('校园运动会').waitFor()
+  const generatedTitle = await creationTest(p, click, see, picture)
   await click('加入班级并带入作品')
-  console.log('PASS local generation, timed events, images, download and undo')
   await p.locator('#code').fill('Wrong123')
   await click('下一步')
   await see('邀请码不正确')
-  await p.locator('#code').fill(process.env.TEST_INVITE || 'WebClass')
+  await p.locator('#code').fill(process.env.TEST_INVITE)
   await click('下一步')
   await p.locator('#name').fill('小林')
   await click('进入工作台')
   await p.waitForURL('**/submit')
   await click('导入试做作品')
-  await frame.locator('h1').getByText('校园运动会').waitFor()
+  await see('本次提示词')
+  await frame.locator('h1').getByText(generatedTitle).waitFor()
   await frame.locator('img').evaluate((e) => e.decode())
   async function submit(n) {
     const editor = p.locator('.cm-content')
@@ -186,11 +103,11 @@ try {
       await p.keyboard.press('Control+a')
     }
     await p.keyboard.insertText(html)
+    if (await p.getByText('调整描述与图片', { exact: true }).isVisible()) await click('调整描述与图片')
     if (n === 1)
       await p
-        .locator('input[type=file]')
+        .locator('.studioImages input[type=file]')
         .setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from(picture, 'base64') })
-    if (await p.getByText('调整描述与图片', { exact: true }).isVisible()) await click('调整描述与图片')
     await see('已匹配')
     await p.getByText('邀请码不正确', { exact: false }).waitFor({ state: 'hidden' })
     await see('代码草稿已保存')
@@ -239,7 +156,7 @@ try {
   await submit(1)
   await click('教师端')
   await click('创建账号')
-  if (live) {
+  {
     await p.getByText('作品已提交', { exact: true }).waitFor({ state: 'hidden' })
     await p.locator('.teacherEntry img').evaluate((img) => img.decode())
     await snap('teacher-register')
@@ -248,7 +165,7 @@ try {
   assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   await p.setViewportSize({ width: 1360, height: 850 })
   await click('教师登录')
-  if (live) {
+  {
     if (process.env.TEST_REGISTRATION) {
       await click('创建账号')
       await p.locator('#invitation').fill(process.env.TEST_REGISTRATION)
@@ -284,7 +201,7 @@ try {
     await p.locator('#account').fill(process.env.TEST_ACCOUNT)
     await p.locator('#password').fill(process.env.TEST_PASSWORD)
     await click('登录')
-  } else await click('进入模拟教师端')
+  }
   await see('查看作品')
   await p.getByPlaceholder('学生姓名').fill('小林')
   await click('筛选')
@@ -332,55 +249,12 @@ try {
     .evaluate((e) => e.decode())
   await p.locator('.ant-modal-close').click()
   await p.locator('.ant-modal-wrap').waitFor({ state: 'hidden' })
-  if (!live) {
-    await click('教师端')
-    await click('进入模拟教师端')
-    await click('班级管理')
-    await p.getByPlaceholder('班级名称').fill('新班')
-    await click('新建班级')
-    await see('新班')
-    await click('任务管理')
-    await click('新建任务')
-    await p.getByLabel('任务标题').fill('校园秋天')
-    await p.getByLabel('任务要求').fill('上传一张秋天的照片')
-    await click('保存任务')
-    await see('校园秋天')
-    await click('学生端')
-    await see('上传一张秋天的照片')
-    await click('摄影画廊')
-    await p.locator('input[type=file]').setInputFiles(
-      ['草地 & 树 #1.png', '钟楼.png'].map((name) => ({
-        name,
-        mimeType: 'image/png',
-        buffer: Buffer.from(picture, 'base64'),
-      })),
-    )
-    await see('草地 & 树 #1.png')
-    await click('生成网页')
-    await frame.locator('.gallery img').nth(1).waitFor()
-    await p.locator('.cm-line span').filter({ hasText: '草地' }).first().click()
-    await see('已匹配上传的「草地 & 树 #1.png」')
-    await frame
-      .locator('img')
-      .first()
-      .evaluate((e) => e.decode())
-    await p.getByRole('button', { name: '提交作品' }).click()
-    await see('第 1 次提交')
-    await click('查看预览')
-    await frame
-      .locator('img')
-      .nth(1)
-      .evaluate((img) => img.decode())
-    assert.equal(await frame.locator('figcaption').nth(1).textContent(), '阳光下的叶片')
-    console.log('PASS generated gallery submitted and restored from IndexedDB')
-  }
   assert.deepEqual(errors, [])
-  console.log('PASS', live ? 'LAN' : 'OFFLINE', 'join → submit → grade → return → resubmit, 1 row')
+  console.log('PASS', 'LAN', 'join → submit → grade → return → resubmit, 1 row')
 } catch (e) {
-  console.error(await p.locator('body').innerText(), errors)
+  console.error((await p.locator('body').innerText()).slice(-500), errors)
   await snap('failure')
   throw e
 } finally {
   await browser.close()
-  server?.httpServer.close()
 }

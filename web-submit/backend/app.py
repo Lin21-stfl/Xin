@@ -2,6 +2,7 @@
 
 import json
 import logging
+import os
 import secrets
 import sqlite3
 import time
@@ -9,6 +10,7 @@ from contextlib import asynccontextmanager
 from uuid import UUID
 
 import auth
+import generation
 import storage
 import teacher
 from db import connection, initialize, now
@@ -24,6 +26,7 @@ from fastapi import (
 )
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
+from model_runtime import MODEL_ID, model_ready, start_model, stop_model
 from models import Code, Join, Login, Register, Submit
 from pydantic import ValidationError
 from shared import SELECT_WORK, ok, task_list, work
@@ -35,11 +38,19 @@ from starlette.exceptions import HTTPException as StarError
 async def lifespan(_app):
     auth.validate_settings()
     initialize()
-    yield
+    proc = None
+    if os.getenv("MODEL_MANAGED_IN_APP") == "1":
+        proc, settings = start_model()
+        os.environ.update(settings)
+    try:
+        yield
+    finally:
+        stop_model(proc)
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(teacher.router)
+app.include_router(generation.router)
 
 
 @app.middleware("http")
@@ -77,7 +88,16 @@ def health():
     with connection() as db:
         if not db.execute("SELECT 1 FROM assignments WHERE id=0").fetchone():
             raise HTTPException(503, "课堂练习初始化失败")
-    return ok({"status": "ok"})
+    port = os.getenv("WEB_SUBMIT_MODEL_PORT")
+    if port and not model_ready(port, os.getenv("WEB_SUBMIT_MODEL_TOKEN", "")):
+        raise HTTPException(503, "内置模型未就绪")
+    return ok(
+        {
+            "status": "ok",
+            "platform": "web-submit",
+            "model": MODEL_ID if port else None,
+        }
+    )
 
 
 def attempt(request, kind):

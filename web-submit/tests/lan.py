@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BACK = ROOT / "backend"
 sys.path.insert(0, str(BACK))
 import auth
+from model_runtime import start_model, stop_model
 
 ip = sys.argv[1] if len(sys.argv) > 1 else "127.0.0.1"
 opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -38,10 +39,14 @@ def request(url, data=None, token=None, raw=False):
 
 
 @contextmanager
-def serve(path):
+def serve(path, generate=False):
     env["PI_DATA_DIR"] = str(path)
     children = []
+    engine = None
+    runtime = {}
     try:
+        if generate:
+            engine, runtime = start_model()
         children.append(
             subprocess.Popen(
                 [
@@ -56,14 +61,20 @@ def serve(path):
                     "--no-access-log",
                 ],
                 cwd=BACK,
-                env=env,
+                env={**env, **runtime},
             )
         )
         children.append(
             subprocess.Popen(
                 [exe, "run", "--config", "deploy/Caddyfile"],
                 cwd=ROOT,
-                env=env,
+                env={
+                    k: v
+                    for k, v in env.items()
+                    if not k.startswith(
+                        ("TEACHER_", "PI_", "ASSET_", "WEB_SUBMIT_MODEL_")
+                    )
+                },
                 stderr=subprocess.DEVNULL,
             )
         )
@@ -82,6 +93,7 @@ def serve(path):
         for p in children[::-1]:
             p.terminate()
             p.wait(8)
+        stop_model(engine)
 
 
 api_port = port("127.0.0.1")
@@ -95,7 +107,6 @@ created = {"account": secrets.token_hex(6), "password": secrets.token_urlsafe(14
 credentials = {"account": secrets.token_hex(6), "password": secrets.token_hex(16)}
 env = dict(
     os.environ,
-    PI_DEMO_USERS_ENABLED="0",
     TEACHER_REGISTRATION_HASH=auth.hash_password(registration),
     TEACHER_ACCOUNT=credentials["account"],
     TEACHER_PASSWORD_HASH=auth.hash_password(credentials["password"]),
@@ -108,7 +119,7 @@ env = dict(
 
 with tempfile.TemporaryDirectory() as tmp:
     data = Path(tmp) / "data"
-    with serve(data) as token:
+    with serve(data, True) as token:
         room = request("/api/teacher/classes", {"name": "七年级一班"}, token)
         task = request(
             "/api/teacher/assignments",

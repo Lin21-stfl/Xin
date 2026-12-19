@@ -17,8 +17,7 @@ import {
   PictureOutlined,
   SendOutlined,
 } from '@ant-design/icons'
-import { student, ns, demo, identity, dateText, Work, Task, statusText } from '../lib/model'
-import { sampleCode } from '../lib/demo'
+import { student, ns, identity, dateText, Work, Task, statusText } from '../lib/model'
 import { api } from '../lib/api'
 import { useAction } from '../lib/ui'
 export function Switch() {
@@ -129,14 +128,6 @@ export function Home() {
                 <Link className="tryLink" to="/studio">
                   先试做一个网页
                 </Link>
-              )}
-              {demo && !room && (
-                <div className="demoTip">
-                  演示邀请码{' '}
-                  <Button type="link" size="small" onClick={() => setCode(sampleCode())}>
-                    {sampleCode()}
-                  </Button>
-                </div>
               )}
             </>
           )}
@@ -313,7 +304,7 @@ function Desk({ id, old, guest = false }: { id: number; old?: Work; guest?: bool
         <Alert
           type="info"
           message="试做区作品尚未导入"
-          description="选择任务后可导入代码和图片，会替换当前编辑内容，提交前不会改变已交作品。"
+          description="选择任务后可导入提示词、代码和图片，会替换当前编辑内容，提交前不会改变已交作品。"
           action={
             <div className="actions">
               <Button
@@ -322,6 +313,18 @@ function Desk({ id, old, guest = false }: { id: number; old?: Work; guest?: bool
                   if (trial) {
                     apply(trial.code, 1)
                     setPics(trial.pics)
+                    // 将描述和提示词一并转交目标任务，随后重建创作面板，避免沿用另一份草稿。
+                    try {
+                      for (const suffix of [':idea', ':idea:prompt']) {
+                        const from = ns + 'trial' + suffix
+                        const value = localStorage.getItem(from)
+                        if (value !== null) localStorage.setItem(key + suffix, value)
+                        else localStorage.removeItem(key + suffix)
+                        localStorage.removeItem(from)
+                      }
+                    } catch {
+                      message.warning('提示词未能保存，请检查浏览器存储空间。')
+                    }
                     trial = undefined
                     showPending(false)
                     localStorage.removeItem(ns + 'trial')
@@ -345,6 +348,7 @@ function Desk({ id, old, guest = false }: { id: number; old?: Work; guest?: bool
       )}
       {!locked && ready && (
         <Composer
+          key={String(pending)}
           draftKey={key}
           code={code}
           source={source}

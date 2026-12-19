@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 360" role="img" aria-label="一只坐在月光里的橘白小猫" style="width:100%;height:auto;display:block">
+  <!-- 用几何图形画出月亮、猫耳和毛色 -->
+  <circle cx="213" cy="174" r="155" fill="#f7dbac"/>
+  <circle cx="213" cy="174" r="143" fill="none" stroke="#fff5db" stroke-width="2" stroke-dasharray="3 9"/>
+  <ellipse cx="223" cy="318" rx="154" ry="13" fill="#623022" opacity=".14"/>
+  <g fill="#ffaf55" stroke="#422d36" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M282 295Q366 308 354 235C347 179 424 179 398 219C371 213 405 345 275 318Z"/>
+    <path d="M169 197Q106 268 152 313L289 313Q340 276 265 191Z"/>
+    <path d="M168 307Q167 208 214 216Q263 220 257 309" fill="#fff5df" stroke="none"/>
+    <path d="M126 134L127 43Q142 24 185 85Q213 78 241 85Q295 25 301 49L303 136C345 271 80 265 126 134Z"/>
+    <path d="M138 107L139 62L167 91M262 92L289 62L290 109" fill="#eb826d" stroke="none"/>
+    <path d="M127 173Q165 185 214 139Q249 187 303 171C302 248 130 246 127 173Z" fill="#fff6e5" stroke="none"/>
+    <path d="M190 89L196 106M212 86V108M235 89L230 106" fill="none" stroke="#cb643b" stroke-width="8"/>
+    <ellipse cx="172" cy="145" rx="12" ry="15" fill="#34303b"/>
+    <ellipse cx="254" cy="145" rx="12" ry="15" fill="#34303b"/>
+    <path d="M204 165L213 171L222 165Z" fill="#cc625c"/>
+    <path d="M213 171Q204 189 193 177M213 171Q222 189 234 177M143 168L92 157M143 179L90 187M282 167L333 157M283 179L334 187" fill="none" stroke-width="3"/>
+    <path d="M137 315C135 280 190 280 190 315ZM239 315C239 280 292 280 292 315Z" fill="#fff6e5"/>
+  </g>
+  <g fill="white"><circle cx="168" cy="139" r="4"/><circle cx="250" cy="139" r="4"/></g>
+  <g fill="#ed8872"><ellipse cx="162" cy="168" rx="11" ry="5"/><ellipse cx="265" cy="168" rx="11" ry="5"/></g>
+  <path d="M62 79L68 95L84 101L68 107L62 123L56 107L40 101L56 95ZM328 32L332 44L344 48L332 52L328 64L324 52L312 48L324 44Z" fill="#ffa144"/>
+</svg>

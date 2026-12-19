@@ -10,7 +10,9 @@ import sys
 import tempfile
 import unittest
 import uuid
+from contextlib import closing
 from pathlib import Path
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 from PIL import Image
@@ -19,7 +21,6 @@ TEMP = tempfile.TemporaryDirectory()
 os.environ.update(
     PI_DATA_DIR=TEMP.name,
     ASSET_SIGN_SECRET=secrets.token_hex(32),
-    PI_DEMO_USERS_ENABLED="0",
     PI_AUTH_TOKEN_TTL_HOURS="1",
 )
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
@@ -91,6 +92,32 @@ class API(unittest.TestCase):
             )
         return self.c.post("/api/submit", json=data)
 
+    def test_generation_guards(self):
+        request = {"prompt": "介绍猫", "seed": 42}
+        url = "/api/generate"
+        for extra in (
+            {"prompt": " "},
+            {"prompt": "x" * 5501},
+            {"source": "x" * 22001},
+            {"pics": ["private"]},
+        ):
+            self.assertEqual(
+                self.c.post(url, json={**request, **extra}).status_code, 422
+            )
+        self.assertEqual(
+            self.c.post(
+                url, json=request, headers={"origin": "http://other.invalid"}
+            ).status_code,
+            403,
+        )
+        with patch.dict(os.environ, WEB_SUBMIT_MODEL_PORT=""):
+            self.assertEqual(self.c.post(url, json=request).status_code, 503)
+        with (
+            patch.dict(os.environ, WEB_SUBMIT_MODEL_PORT="30001"),
+            patch("app.model_ready", return_value=False),
+        ):
+            self.assertEqual(self.c.get("/api/health").status_code, 503)
+
     def test_account_registration(self):
         # 独立测试注册窗口，绝不借用真实配置里的口令。
         url = "/api/auth/register"
@@ -123,7 +150,7 @@ class API(unittest.TestCase):
             ).status_code,
             200,
         )
-        with sqlite3.connect(Path(TEMP.name) / "data.db") as db:
+        with closing(sqlite3.connect(Path(TEMP.name) / "data.db")) as db, db:
             db.execute("DELETE FROM rate_limits")
         for i in range(11):
             r = self.c.post(url, json=dict(new, invitation="wrong"))

@@ -47,15 +47,13 @@ def check_password(stored: str, password: str) -> bool:
 
 
 def credentials() -> tuple[str, str]:
-    # 模拟模式也不内置明文账号，使用独立的本机演示凭证。
-    name = "DEMO" if os.getenv("PI_DEMO_USERS_ENABLED") == "1" else "TEACHER"
-    return os.getenv(name + "_ACCOUNT", "").lower(), os.getenv(
-        name + "_PASSWORD_HASH", ""
+    return os.getenv("TEACHER_ACCOUNT", "").lower(), os.getenv(
+        "TEACHER_PASSWORD_HASH", ""
     )
 
 
 def account_file() -> Path:
-    # 正式与单机服务分别使用各自数据卷。只将账号和加盐哈希写入后端私有环境文件。
+    # 只将账号和加盐哈希写入后端私有环境文件。
     return (ROOT / os.getenv("PI_DATA_DIR", "./data")).resolve() / "teachers.env"
 
 

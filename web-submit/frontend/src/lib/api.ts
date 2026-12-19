@@ -1,8 +1,7 @@
 // 真实部署只请求当前源的 /api，学生凭证不会进入 URL、日志或教师请求。
 import axios from 'axios'
-import { mock } from './demo'
-import { demo, student, teacher, ns } from './model'
-import type { Student, Room, Work, Task } from './model'
+import { student, teacher, ns } from './model'
+import type { Student, Room, Work, Task, Draft, Decision, Filters } from './model'
 
 const client = axios.create({ baseURL: '/api', timeout: 120000 })
 client.interceptors.request.use((config) => {
@@ -46,12 +45,13 @@ async function get<T>(url: string, params?: object): Promise<T> {
 async function post<T>(url: string, data?: unknown): Promise<T> {
   return (await client.post(url, data)).data.data
 }
-const real: typeof mock = {
-  lookup: (invite_code) => post('/classes/lookup', { invite_code }),
-  join: (invite_code, name, client_id) => post<Student>('/join', { invite_code, name, client_id }),
+export const api = {
+  lookup: (invite_code: string) => post<Pick<Room, 'id' | 'name'>>('/classes/lookup', { invite_code }),
+  join: (invite_code: string, name: string, client_id: string) =>
+    post<Student>('/join', { invite_code, name, client_id }),
   tasks: () => get<Task[]>('/assignments'),
   me: () => get<Work[]>('/me'),
-  submit: (data, files, assets) => {
+  submit: (data: Draft, files: File[], assets: string[]) => {
     const s = student()!
     const payload = { ...data, token: s.token, client_id: s.client_id, assets }
     if (!files.length) return post<Work>('/submit', payload)
@@ -60,7 +60,7 @@ const real: typeof mock = {
     files.forEach((f) => form.append('files', f))
     return post<Work>('/submit', form)
   },
-  login: async (account, password) =>
+  login: async (account: string, password: string) =>
     (await post<{ token: string }>('/auth/login', { account, password })).token,
   logout: async () => {
     const token = teacher()
@@ -72,37 +72,27 @@ const real: typeof mock = {
       })
   },
   classes: () => get<Room[]>('/teacher/classes'),
-  addRoom: (name) => post<void>('/teacher/classes', { name }),
-  refresh: (id) => post<void>('/teacher/classes/' + id + '/refresh-code'),
-  allTasks: () => get('/teacher/assignments'),
-  saveTask: async (t) => {
+  addRoom: (name: string) => post<void>('/teacher/classes', { name }),
+  refresh: (id: number) => post<void>('/teacher/classes/' + id + '/refresh-code'),
+  allTasks: () => get<Task[]>('/teacher/assignments'),
+  saveTask: async (t: Task) => {
     if (t.id === -1) await post('/teacher/assignments', t)
     else await client.put('/teacher/assignments/' + t.id, t)
   },
-  removeTask: async (id) => {
+  removeTask: async (id: number) => {
     await client.delete('/teacher/assignments/' + id)
   },
-  list: (f) => get<Work[]>('/teacher/submissions', f),
-  csv: async (f) =>
+  list: (f: Filters) => get<Work[]>('/teacher/submissions', f),
+  csv: async (f: Filters) =>
     (await client.get<Blob>('/teacher/export.csv', { params: f, responseType: 'blob' })).data,
-  detail: (id) => get<Work>('/teacher/submissions/' + id),
-  review: (id, d, submit_count) =>
+  detail: (id: number) => get<Work>('/teacher/submissions/' + id),
+  review: (id: number, d: Decision, submit_count: number) =>
     post<Work>('/teacher/submissions/' + id + (d.return_reason ? '/return' : '/grade'), {
       ...d,
       submit_count,
     }),
 }
-// 注册和真实登录只在后端核验，离线演示仍可使用不触碰真实数据的模拟入口。
+// 教师注册与身份校验统一由后端完成。
 export async function registerTeacher(account: string, password: string, invitation: string) {
   await post('/auth/register', { account, password, invitation })
 }
-export const api = demo
-  ? {
-      ...mock,
-      login: real.login,
-      logout: async () => {
-        if (teacher() === 'local') await mock.logout()
-        else await real.logout()
-      },
-    }
-  : real

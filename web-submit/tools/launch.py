@@ -26,7 +26,6 @@ WIN = sys.platform == "win32"
 VENV = BACK / ".venv"
 PYTHON = VENV / ("Scripts/python.exe" if WIN else "bin/python")
 CONFIG = BACK / ".env"
-OFFLINE = ROOT / "offline"
 CHECKSUMS = {
     "windows_amd64.zip": "98753d5d42650383d00619ac70917a217141f9e92314185bf6c1b8b439cfcfdf8393da0ebb4675c8cb3b23d29a19aabe99dc5aca64fa1bfc3a1ba22509b06871",
     "linux_amd64.tar.gz": "0e85544340290a16ce4bfb76fe7d65e9de1bf3a6e67f5ccfff30b30d27ea4c73e078077b7bf3e58ae60b6b12e44327705287059c775bca5782e8ee85ea7edd75",
@@ -59,15 +58,10 @@ def python_env():
         not marker.exists()
         or marker.read_text() != digest
         or subprocess.call(
-            [sys.executable, "-c", "import fastapi,uvicorn,PIL,multipart,dotenv"],
+            [sys.executable, "-c", "import fastapi,uvicorn,PIL,multipart,dotenv,httpx"],
             stderr=subprocess.DEVNULL,
         )
     ):
-        wheel_args = []
-        if (OFFLINE / "wheels").is_dir():
-            if not WIN or sys.version_info[:2] != (3, 11) or sys.maxsize <= 2**32:
-                raise RuntimeError("此离线包需要 Windows x64 和 Python 3.11 x64")
-            wheel_args = ["--no-index", "--find-links", str(OFFLINE / "wheels")]
         command(
             [
                 sys.executable,
@@ -77,12 +71,11 @@ def python_env():
                 "pip",
                 "install",
                 "--disable-pip-version-check",
-                *wheel_args,
                 "-r",
                 "requirements.txt",
             ],
             BACK,
-            "后端依赖安装失败，请检查 PyPI 网络或离线包",
+            "后端依赖安装失败，请检查 PyPI 网络",
         )
         marker.write_text(digest)
     command(
@@ -128,7 +121,7 @@ def caddy():
     return str(path)
 
 
-def frontend(mode):
+def frontend():
     node, npm = shutil.which("node"), shutil.which("npm.cmd" if WIN else "npm")
     if (
         not node
@@ -139,10 +132,6 @@ def frontend(mode):
         < 18
     ):
         raise RuntimeError("需要 Node.js 18+ 和 npm，请安装后重新启动")
-    # 发行包已为两种模式分别构建，首次离线运行也不需要 npm 仓库。
-    packaged = OFFLINE / ("demo" if mode == "1" else "lan")
-    if (packaged / "index.html").is_file():
-        return packaged
     marker = FRONT / "node_modules" / ".xin-deps"
     digest = hashlib.sha256((FRONT / "package-lock.json").read_bytes()).hexdigest()
     if (
@@ -159,7 +148,6 @@ def frontend(mode):
             "前端依赖安装失败，请检查 npm 网络或本机缓存",
         )
         marker.write_text(digest)
-    os.environ["VITE_DEMO_MODE"] = mode
     build = FRONT / "dist" / ".xin-build"
     source = [
         *FRONT.glob("src/**/*"),
@@ -170,15 +158,15 @@ def frontend(mode):
     if (
         not build.exists()
         or not (build.parent / "index.html").exists()
-        or build.read_text() != mode + digest
+        or build.read_text() != digest
         or any(f.stat().st_mtime > build.stat().st_mtime for f in source if f.is_file())
     ):
         command([npm, "run", "build"], FRONT, "前端构建失败，请检查上方错误信息")
-        build.write_text(mode + digest)
+        build.write_text(digest)
     return FRONT / "dist"
 
 
-def configure(demo, init=False):
+def configure(init=False):
     import auth
     from dotenv import dotenv_values
 
@@ -189,13 +177,9 @@ def configure(demo, init=False):
     changes = {}
     if not values.get("ASSET_SIGN_SECRET"):
         changes["ASSET_SIGN_SECRET"] = secrets.token_hex(32)
-    if demo and not values.get("DEMO_PASSWORD_HASH"):
-        changes["DEMO_ACCOUNT"] = "demo_" + secrets.token_hex(4)
-        changes["DEMO_PASSWORD_HASH"] = auth.hash_password(secrets.token_urlsafe(24))
     # 初始化只设置建号口令，个人教师账号从网页创建。兼容既有单教师环境。
     if init or (
-        not demo
-        and not values.get("TEACHER_PASSWORD_HASH")
+        not values.get("TEACHER_PASSWORD_HASH")
         and not values.get("TEACHER_REGISTRATION_HASH")
     ):
         pwd = getpass.getpass("请设置教师建号口令（至少 8 位，输入不显示） ")
@@ -225,9 +209,6 @@ def configure(demo, init=False):
             os.environ.setdefault(key, value)
     for k, v in changes.items():
         os.environ[k] = v
-    os.environ["PI_DEMO_USERS_ENABLED"] = "1" if demo else "0"
-    if demo:
-        os.environ["PI_DATA_DIR"] = str(ROOT / "state" / "demo")
     auth.validate_settings()
 
 
@@ -259,21 +240,20 @@ def healthy(port):
         return False
 
 
-def running_demo(port):
-    # 只认本机演示构建的入口（包含资源版本），不能把正式站或其他网站当成演示。
-    index = OFFLINE / "demo" / "index.html"
+def running_platform(port):
+    index = FRONT / "dist" / "index.html"
     try:
-        if not index.is_file():
-            dist = FRONT / "dist"
-            if not (dist / ".xin-build").read_text().startswith("1"):
-                return False
-            index = dist / "index.html"
         expected = index.read_bytes()
-    except (OSError, UnicodeError):
+        info = json.loads(local_page(port, "/api/health"))
+        return (
+            b'id="root"' in expected
+            and local_page(port, "/") == expected
+            and info["data"]["platform"] == "web-submit"
+            and info["data"]["status"] == "ok"
+            and bool(info["data"]["model"])
+        )
+    except (OSError, ValueError, TypeError, KeyError, RecursionError):
         return False
-    return (
-        b'id="root"' in expected and local_page(port, "/") == expected and healthy(port)
-    )
 
 
 def ready(port, proc):
@@ -286,59 +266,54 @@ def ready(port, proc):
     raise RuntimeError(f"端口 {port} 健康检查超时，请核对配置")
 
 
-def reuse_demo_if_busy(demo, port, api):
-    """检查两个端口。只有已验证的演示可以复用，其他冲突明确报错。"""
-    web_key = "DEMO_PORT" if demo else "WEB_PORT"
+def reuse_if_busy(port, api):
+    """只有同版正式服务通过健康检查才复用，绝不停止其他进程。"""
     if not all(1 <= p <= 65535 for p in (port, api)) or api == port:
-        raise RuntimeError(f"{web_key} 和 API_PORT 应为不同的 1 至 65535 之间的端口")
-    for p, key in ((port, web_key), (api, "API_PORT")):
+        raise RuntimeError("WEB_PORT 和 API_PORT 必须为不同的 1 至 65535 之间的端口")
+    for p, key in ((port, "WEB_PORT"), (api, "API_PORT")):
         try:
             with socket.socket() as sock:
-                # Windows 默认允许通配地址与单独的网卡地址重叠，预检时要排除这种情况。
-                if WIN and not demo and p == port:
+                if WIN and p == port:
                     sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
-                sock.bind(("127.0.0.1" if demo or p == api else "0.0.0.0", p))
-        except OSError as e:
-            if demo:
-                # 只有后端已监听而网页尚未就绪时，才给第一个启动窗口留出等待时间。
-                deadline = time.monotonic() + (2 if p == api else 0)
-                while True:
-                    if running_demo(port):
-                        return True
-                    if time.monotonic() >= deadline:
-                        break
-                    time.sleep(0.25)
-            raise RuntimeError(
-                f"端口 {p} 已占用或无权限（{key}），未停止任何已有服务。"
-                f"请检查原启动窗口，或在 backend/.env 中修改 {key}。"
-                + (
-                    "更换演示端口后浏览器会使用独立的本地数据。"
-                    if key == "DEMO_PORT"
-                    else ""
+                sock.bind(
+                    (os.getenv("WEB_BIND", "0.0.0.0") if p == port else "127.0.0.1", p)
                 )
+        except OSError as e:
+            deadline = time.monotonic() + (3 if p == api else 0)
+            while True:
+                if running_platform(port):
+                    return True
+                if time.monotonic() >= deadline:
+                    break
+                time.sleep(0.25)
+            raise RuntimeError(
+                f"端口 {p} 已占用或无权限（{key}），未停止任何已有服务。请检查原启动窗口，或在 backend/.env 中修改 {key}。"
             ) from e
     return False
 
 
-def serve(demo):
+def serve():
     from backup import backup
+    from model_runtime import start_model
+    from setup_model import ensure
 
-    port = int(os.getenv("DEMO_PORT", "3000") if demo else os.getenv("WEB_PORT", "80"))
+    port = int(os.getenv("WEB_PORT", "3000"))
     api = int(os.getenv("API_PORT", "8000"))
     url = f"http://127.0.0.1:{port}"
-    if reuse_demo_if_busy(demo, port, api):
-        print(f"离线演示已在运行 {url} ，正在使用原服务。", flush=True)
+    if reuse_if_busy(port, api):
+        print(f"网页作品提交平台已在运行 {url}", flush=True)
         if "--check" in sys.argv:
             print("自检通过，原服务继续运行。", flush=True)
         elif "--no-browser" not in sys.argv:
             webbrowser.open(url)
         return
+    ensure()
     exe = caddy()
-    root = frontend("1" if demo else "0")
+    root = frontend()
     os.environ.update(
         WEB_PORT=str(port),
         WEB_ROOT=root.as_posix(),
-        WEB_BIND="127.0.0.1" if demo else "0.0.0.0",
+        WEB_BIND=os.getenv("WEB_BIND", "0.0.0.0"),
         API_UPSTREAM=f"127.0.0.1:{api}",
     )
     procs = []
@@ -346,9 +321,11 @@ def serve(demo):
     web_env = {
         k: v
         for k, v in os.environ.items()
-        if not k.startswith(("TEACHER_", "DEMO_", "ASSET_", "PI_"))
+        if not k.startswith(("TEACHER_", "WEB_SUBMIT_MODEL_", "ASSET_", "PI_"))
     }
     try:
+        model, settings = start_model()
+        procs.append(model)
         procs.append(
             subprocess.Popen(
                 [
@@ -366,6 +343,7 @@ def serve(demo):
                     "--no-server-header",
                 ],
                 cwd=BACK,
+                env={**os.environ, **settings},
             )
         )
         ready(api, procs[-1])
@@ -376,19 +354,16 @@ def serve(demo):
         )
         ready(port, procs[-1])
         print(
-            ("离线演示" if demo else "局域网服务")
-            + " 已就绪 "
-            + url
-            + "  健康检查通过，按 Ctrl+C 停止",
+            "网页作品提交平台" + " 已就绪 " + url + "  健康检查通过，按 Ctrl+C 停止",
             flush=True,
         )
-        if not demo:
+        if os.environ["WEB_BIND"] == "0.0.0.0":
             print(
                 f"学生访问地址为 http://服务器局域网IP:{port} ，请使用实际无线网或以太网地址",
                 flush=True,
             )
         if "--check" in sys.argv:
-            if b'id="root"' not in local_page(port, "/"):
+            if not running_platform(port):
                 raise RuntimeError("前端入口不完整，请重新构建")
             print("自检通过，准备停止测试服务", flush=True)
             return
@@ -396,7 +371,7 @@ def serve(demo):
             webbrowser.open(url)
         next_backup = 0
         while all(p.poll() is None for p in procs):
-            if not demo and time.time() >= next_backup:
+            if time.time() >= next_backup:
                 try:
                     backup(ROOT / "backups", daily=True)
                 except Exception as e:
@@ -415,23 +390,27 @@ def serve(demo):
 
 
 def main():
-    if len(sys.argv) > 1 and sys.argv[1] not in ("demo", "lan", "backup", "init"):
-        raise RuntimeError("启动参数应为 demo、lan、backup 或 init")
+    if any(
+        a not in ("lan", "backup", "init", "--check", "--no-browser")
+        for a in sys.argv[1:]
+    ):
+        raise RuntimeError(
+            "请直接运行 start.bat 或 sh start.sh，可选参数为 --check、--no-browser、backup、init"
+        )
     result = python_env()
     if result is not None:
         return result
-    action = sys.argv[1] if len(sys.argv) > 1 else "demo"
+    action = sys.argv[1] if len(sys.argv) > 1 else "lan"
     if action == "backup":
         from backup import backup
 
         print("备份完成", backup(ROOT / "backups"))
         return 0
-    demo = action == "demo"
-    configure(demo, init=action == "init")
+    configure(init=action == "init")
     if action == "init":
         print("建号口令已保存至 backend/.env。请重启服务，在右上角教师端选择创建账号。")
         return 0
-    serve(demo)
+    serve()
     return 0
 
 

@@ -105,11 +105,6 @@ nav a.active {
   border-color: var(--blue);
   font-weight: bold;
 }
-.mode,
-.demoTip {
-  font-size: 14px;
-  color: var(--red);
-}
 main.wrap {
   flex: 1;
   padding: 40px 0;
@@ -244,14 +239,6 @@ label {
 .join .ant-btn-lg {
   margin-top: 10px;
 }
-.demoTip {
-  text-align: center;
-  margin-top: 4px;
-}
-.demoTip button.ant-btn {
-  font-family: var(--code);
-  font-weight: bold;
-}
 .guide {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -309,12 +296,6 @@ label {
   }
   .tools {
     gap: 6px;
-  }
-  .tools .mode {
-    font-size: 11px;
-  }
-  .tools .mode .anticon {
-    display: none;
   }
   .tools button {
     padding-inline: 8px;
@@ -391,9 +372,6 @@ label {
   }
 }
 @media (max-width: 385px) {
-  .tools .mode {
-    display: none;
-  }
   .cover img {
     width: 37%;
   }
@@ -709,9 +687,6 @@ details {
   font-size: 14px;
 }
 @media (max-width: 1140px) {
-  .tools .mode {
-    display: none;
-  }
   .teacherTop nav {
     gap: 18px;
   }

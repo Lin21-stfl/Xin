@@ -19,10 +19,15 @@ node_modules/
 dist/
 *.tsbuildinfo
 tools/bin/
+backend/runtime/
+*.gguf
+*.part
 test-results/
 playwright-report/
 .DS_Store
 *.zip
-offline/
+# 学生创作稿包含原图，仅跟踪本项目的无照片示例
+*.webwork
+!docs/examples/cat.webwork
 # 多教师凭证文件仅保存在后端数据卷与私有备份中
 *.env

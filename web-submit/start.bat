@@ -5,11 +5,7 @@ cd /d "%~dp0"
 set "PYTHONUTF8=1"
 where py >nul 2>nul
 if errorlevel 1 goto usepython
-if exist "offline\wheels" goto offlinepy
 py -3 -X utf8 tools\launch.py %*
-goto done
-:offlinepy
-py -3.11 -X utf8 tools\launch.py %*
 goto done
 :usepython
 where python >nul 2>nul

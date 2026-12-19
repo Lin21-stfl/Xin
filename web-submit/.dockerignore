@@ -3,6 +3,8 @@
 **/*.db*
 **/uploads
 **/data
+**/runtime
+**/*.gguf
 **/.venv
 **/node_modules
 **/dist
@@ -13,5 +15,5 @@ tests
 docs
 backups
 state
-offline
+**/*.webwork
 **/*.env

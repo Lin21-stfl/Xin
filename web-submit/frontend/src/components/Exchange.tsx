@@ -1,80 +1,31 @@
 // 交接过程中只处理用户选中的文本和本地文件。候选稿只进入空沙箱，确认时才写入编辑器。
 import { useRef, useState, useEffect, useMemo } from 'react'
-import { App, Button, Input, Modal, Segmented } from 'antd'
-import { CopyOutlined, DownloadOutlined, ImportOutlined, FileTextOutlined } from '@ant-design/icons'
+import { Button, Input, Modal, Segmented } from 'antd'
+import { FileTextOutlined } from '@ant-design/icons'
 import { buildPreview } from '../lib/renderHtml'
-import { readHtml, saveText, copyText, maxImport, type DraftResult } from '../lib/exchange'
+import { readHtml, maxImport, type DraftResult } from '../lib/exchange'
 import type { Picture } from '../lib/assets'
 
-export function BriefDialog({
-  value,
-  close,
-  openImport,
-}: {
-  value: string
-  close: () => void
-  openImport: () => void
-}) {
-  const { message } = App.useApp()
-  return (
-    <Modal
-      open
-      width={790}
-      onCancel={close}
-      title="核对方舟提示词"
-      footer={
-        <div className="exchangeFooter">
-          <Button
-            icon={<DownloadOutlined />}
-            onClick={() => saveText(value, '网页创作任务.txt', 'text/plain')}
-          >
-            下载任务单
-          </Button>
-          <Button
-            icon={<CopyOutlined />}
-            onClick={async () => {
-              try {
-                await copyText(value)
-                message.success('已复制，请粘贴到已配置 Agent Plan 的编程工具。')
-              } catch {
-                message.warning('请在提示词框中全选后复制。')
-              }
-            }}
-          >
-            复制提示词
-          </Button>
-          <Button type="primary" onClick={openImport} icon={<ImportOutlined />}>
-            导入生成结果
-          </Button>
-        </div>
-      }
-    >
-      <div className="briefBody">
-        <p>请先检查下方文字，移除姓名、密码或其他私人信息。平台不会自动发送内容。</p>
-        <Input.TextArea
-          aria-label="完整提示词"
-          rows={12}
-          value={value}
-          readOnly
-          onFocus={(e) => e.target.select()}
-        />
-        <p>
-          <b>在个人电脑上</b>，运行 agent-plan.bat 打开 Claude
-          Code，或使用已配置方舟套餐的编程工具。粘贴提示词后，确认生成 index.html，再回到这里导入。
-        </p>
-      </div>
-    </Modal>
-  )
-}
 type Props = {
   code: string
   pics: Picture[]
+  originalPics?: Picture[]
+  restore?: boolean
   accept: (r: DraftResult) => void
   close: () => void
   example?: string
   title: string
 }
-export function ImportDialog({ code, pics, accept, close, title, example = '' }: Props) {
+export function ImportDialog({
+  code,
+  pics,
+  originalPics = pics,
+  restore = false,
+  accept,
+  close,
+  title,
+  example = '',
+}: Props) {
   const input = useRef<HTMLInputElement>(null)
   const [text, setText] = useState(example)
   const [settled, settle] = useState(example)
@@ -121,11 +72,14 @@ export function ImportDialog({ code, pics, accept, close, title, example = '' }:
   const issue = fileError || (!pending && candidate.issue)
   const original = mode === '原网页'
   const showing = original ? code : result?.code
-  const src = useMemo(() => (showing ? buildPreview(showing, pics) : ''), [showing, pics])
-  const changed = result && result.code.trim() !== code.trim()
+  const src = useMemo(
+    () => (showing ? buildPreview(showing, original ? originalPics : pics) : ''),
+    [showing, pics, original, originalPics],
+  )
+  const changed = result && (restore || result.code.trim() !== code.trim())
   function confirm() {
     if (!result || !changed || original) return
-    accept(result)
+    accept(restore && text === example ? { ...result, code: text } : result)
   }
   return (
     <Modal
@@ -139,11 +93,15 @@ export function ImportDialog({ code, pics, accept, close, title, example = '' }:
       footer={
         <div className="exchangeFooter">
           <small>
-            {code.trim() ? '确认后将替换编辑器内容，可撤销。' : '导入后可继续修改和查看逐行讲解。'}
+            {restore
+              ? '将还原代码和图片，替换前建议保存当前创作稿。'
+              : code.trim()
+                ? '确认后将替换编辑器内容，可撤销。'
+                : '导入后可继续修改和查看逐行讲解。'}
           </small>
           <Button onClick={close}>取消</Button>
           <Button type="primary" disabled={!changed || original} onClick={confirm}>
-            {code.trim() ? '确认替换代码' : '导入到编辑器'}
+            {restore ? '还原创作稿' : code.trim() ? '确认替换代码' : '导入到编辑器'}
           </Button>
         </div>
       }
@@ -177,15 +135,13 @@ export function ImportDialog({ code, pics, accept, close, title, example = '' }:
               <small>HTML、HTM、TXT 或 MD · UTF-8 · 2 MB 以内</small>
             </button>
           )}
-          <label htmlFor="replyText">
-            {example ? '草稿源码 · 可以直接修改' : '或粘贴代码和编程工具的回复'}
-          </label>
+          <label htmlFor="replyText">{example ? '草稿源码 · 可以直接修改' : '或粘贴已有的 HTML'}</label>
           <Input.TextArea
             id="replyText"
             disabled={reading}
             value={text}
             spellCheck={false}
-            placeholder="可直接粘贴含 HTML 代码块的回答，预览会自动更新。"
+            placeholder="可粘贴完整网页或 HTML 代码块，在右侧查看效果。"
             onChange={(e) => replace(e.target.value)}
           />
           {issue && (
@@ -205,7 +161,7 @@ export function ImportDialog({ code, pics, accept, close, title, example = '' }:
         </div>
         <section className="candidate">
           <div className="bar">
-            <b>导入预览</b>
+            <b>{example ? '网页预览' : '导入预览'}</b>
             {!!code.trim() && (
               <Segmented value={mode} options={['原网页', '新网页']} onChange={setMode} />
             )}

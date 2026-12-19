@@ -11,14 +11,8 @@ import {
   useNavigate,
 } from 'react-router-dom'
 import { Button } from 'antd'
-import {
-  BookOutlined,
-  ReadOutlined,
-  DisconnectOutlined,
-  UserOutlined,
-  LogoutOutlined,
-} from '@ant-design/icons'
-import { demo, student, teacher, ns } from './lib/model'
+import { BookOutlined, ReadOutlined, UserOutlined, LogoutOutlined } from '@ant-design/icons'
+import { student, teacher, ns } from './lib/model'
 import { api } from './lib/api'
 import { Home, MyWorks, Submit, Studio } from './pages/Student'
 import { Classes, Assignments } from './pages/Manage'
@@ -76,11 +70,6 @@ export default function Platform() {
             )}
           </nav>
           <div className="tools">
-            {demo && (
-              <span className="mode">
-                <DisconnectOutlined /> 离线演示
-              </span>
-            )}
             <div className="roleSwitch" role="group" aria-label="选择使用身份">
               <Button
                 type={!teacherPage ? 'primary' : 'text'}

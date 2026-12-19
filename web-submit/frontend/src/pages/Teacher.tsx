@@ -6,7 +6,7 @@ import { Picture, pictures } from '../lib/assets'
 import { download } from '../lib/csv'
 import { Button, Input, Radio, Select, Empty, Spin } from 'antd'
 import { useNavigate, useParams, Link } from 'react-router-dom'
-import { Work, Filters, Task, Room, dateText, ns, demo, grades, statusText } from '../lib/model'
+import { Work, Filters, Task, Room, dateText, ns, grades, statusText } from '../lib/model'
 import { api, registerTeacher } from '../lib/api'
 import { useAction } from '../lib/ui'
 export function Login({ registering = false }: { registering?: boolean }) {
@@ -112,12 +112,6 @@ export function Login({ registering = false }: { registering?: boolean }) {
         <Button type="primary" loading={busy} block size="large" htmlType="submit">
           {registering ? '创建教师账号并登录' : '登录'}
         </Button>
-        {demo && (
-          <>
-            <small>当前为单机演示，账号和班级数据与正式服务隔离。</small>
-            {!registering && <Button onClick={() => enter('local')}>进入模拟教师端</Button>}
-          </>
-        )}
       </form>
     </section>
   )
