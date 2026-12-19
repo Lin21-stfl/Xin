@@ -5,13 +5,13 @@ import hmac
 import os
 import re
 import secrets
-import threading
 import tempfile
+import threading
 import time
 import uuid
 from pathlib import Path
 
-from dotenv import load_dotenv, dotenv_values
+from dotenv import dotenv_values, load_dotenv
 from fastapi import Header, HTTPException
 
 ROOT = Path(__file__).resolve().parent
@@ -64,14 +64,20 @@ def read_accounts() -> dict[str, str]:
     if not path.exists():
         return {}
     values = dotenv_values(path, interpolate=False, encoding="utf-8")
-    return {k.removeprefix("ACCOUNT_"): v for k,v in values.items()
-            if k.startswith("ACCOUNT_") and v and valid_hash(v)}
+    return {
+        k.removeprefix("ACCOUNT_"): v
+        for k, v in values.items()
+        if k.startswith("ACCOUNT_") and v and valid_hash(v)
+    }
 
 
 def register(account: str, password: str, invitation: str) -> None:
     secret = os.getenv("TEACHER_REGISTRATION_HASH", "")
     if not valid_hash(secret):
-        raise HTTPException(503, "本机尚未设置教师建号口令，请先运行初始化配置")
+        raise HTTPException(
+            503,
+            "尚未设置教师建号口令。请在服务器运行 setup-teacher.bat 或 sh start.sh init，然后重启服务。",
+        )
     if not check_password(secret, invitation):
         raise HTTPException(403, "教师建号口令不正确")
     account = account.strip().lower()
@@ -89,9 +95,10 @@ def register(account: str, password: str, invitation: str) -> None:
             raise HTTPException(409, "该教师账号已存在，请换一个账号或直接登录")
         accounts[account] = hashed
         path = account_file()
-        path.parent.mkdir(parents=True,exist_ok=True)
-        with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, encoding="utf-8",
-                                         suffix=".env",delete=False) as f:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(
+            mode="w", dir=path.parent, encoding="utf-8", suffix=".env", delete=False
+        ) as f:
             temp = Path(f.name)
             for name, value in sorted(accounts.items()):
                 f.write(f"ACCOUNT_{name}={value}\n")
@@ -108,7 +115,9 @@ def validate_settings() -> None:
     registration = os.getenv("TEACHER_REGISTRATION_HASH", "")
     if registration and not valid_hash(registration):
         raise RuntimeError("建号口令哈希格式错误，请重新运行 init")
-    if (account or stored) and (not ACCOUNT.fullmatch(account) or not valid_hash(stored)):
+    if (account or stored) and (
+        not ACCOUNT.fullmatch(account) or not valid_hash(stored)
+    ):
         raise RuntimeError("教师账号或哈希无效，请检查 backend/.env 或运行初始化脚本")
     if not stored and not registration and not read_accounts():
         raise RuntimeError("尚未初始化教师建号口令，请运行 init")

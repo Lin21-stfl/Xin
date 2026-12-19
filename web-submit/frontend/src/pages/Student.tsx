@@ -125,7 +125,11 @@ export function Home() {
               <Button type="primary" size="large" block htmlType="submit" loading={busy}>
                 {room ? '进入工作台' : '下一步'} <ArrowRightOutlined />
               </Button>
-              {!room&&<Link className="tryLink" to="/studio">先试做一个网页</Link>}
+              {!room && (
+                <Link className="tryLink" to="/studio">
+                  先试做一个网页
+                </Link>
+              )}
               {demo && !room && (
                 <div className="demoTip">
                   演示邀请码{' '}
@@ -210,24 +214,38 @@ export function Submit() {
   )
 }
 // 试做作品只在本标签页内传递，入班后由学生确认导入目标任务。
-let trial: {code:string;pics:Picture[]} | undefined
-export function Studio(){
- return <section><div className="studioTitle"><h1>网页创作</h1><p>试做区 · 可以先创作，加入班级后再提交。</p></div><Desk guest id={0}/></section>
+let trial: { code: string; pics: Picture[] } | undefined
+export function Studio() {
+  return (
+    <section>
+      <div className="studioTitle">
+        <h1>网页创作</h1>
+        <p>试做区 · 可以先创作，加入班级后再提交。</p>
+      </div>
+      <Desk guest id={0} />
+    </section>
+  )
 }
-function Desk({ id, old,guest=false }: { id: number; old?: Work;guest?:boolean }) {
-  const key = ns + (guest?'trial':'draft:'+student()!.id+':'+id)
-  const [pending,showPending]=useState(!!trial?.code.trim()&&!guest)
-  const [jump,setJump]=useState<{line:number}>()
-  const [insert,setInsert]=useState<{line:number}>()
-  function apply(code:string,line:number){
-    setCode(code);setSource(code);setInsert({line})
+function Desk({ id, old, guest = false }: { id: number; old?: Work; guest?: boolean }) {
+  const key = ns + (guest ? 'trial' : 'draft:' + student()!.id + ':' + id)
+  const [pending, showPending] = useState(!!trial?.code.trim() && !guest)
+  const [jump, setJump] = useState<{ line: number }>()
+  const [insert, setInsert] = useState<{ line: number }>()
+  function apply(code: string, line: number) {
+    setCode(code)
+    setSource(code)
+    setInsert({ line })
   }
   const locked = old?.status === 'graded'
   const [code, setCode] = useState(
-    () => (guest?trial?.code:undefined) ?? (!locked ? localStorage.getItem(key) : null) ?? old?.html_content ?? '',
+    () =>
+      (guest ? trial?.code : undefined) ??
+      (!locked ? localStorage.getItem(key) : null) ??
+      old?.html_content ??
+      '',
   )
   const [saved, mark] = useState(''),
-    [pics, setPics] = useState<Picture[]>(guest&&trial?trial.pics:[]),
+    [pics, setPics] = useState<Picture[]>(guest && trial ? trial.pics : []),
     [ready, setReady] = useState(!old)
   const { run, busy, message } = useAction(),
     nav = useNavigate()
@@ -266,7 +284,9 @@ function Desk({ id, old,guest=false }: { id: number; old?: Work;guest?:boolean }
     }
   }
   const results = useMemo(() => check(source), [source, pics])
-  useEffect(()=>{if(guest)trial={code,pics}},[guest,code,pics])
+  useEffect(() => {
+    if (guest) trial = { code, pics }
+  }, [guest, code, pics])
   function submit() {
     void run(async () => {
       if (!code.trim()) throw Error('请先填写作品代码')
@@ -289,11 +309,53 @@ function Desk({ id, old,guest=false }: { id: number; old?: Work;guest?:boolean }
       {locked && (
         <Alert type="info" showIcon message={'已批改，作品已锁定　' + old.grade + '　' + old.comment} />
       )}
-      {pending&&trial&&<Alert type="info" message="试做区作品尚未导入" description="选择任务后可导入代码和图片，会替换当前编辑内容，提交前不会改变已交作品。" action={<div className="actions">
-        <Button disabled={!ready||locked} onClick={()=>{if(trial){apply(trial.code,1);setPics(trial.pics);trial=undefined;showPending(false);localStorage.removeItem(ns+'trial')}}}>导入试做作品</Button>
-        <Button type="text" onClick={()=>{trial=undefined;showPending(false)}}>放弃导入</Button></div>}/>}
-      {!locked&&ready&&<Composer draftKey={key} code={code} source={source} pics={pics} setPics={setPics} apply={apply}/>}
-      <Workspace jump={jump} insert={insert}
+      {pending && trial && (
+        <Alert
+          type="info"
+          message="试做区作品尚未导入"
+          description="选择任务后可导入代码和图片，会替换当前编辑内容，提交前不会改变已交作品。"
+          action={
+            <div className="actions">
+              <Button
+                disabled={!ready || locked}
+                onClick={() => {
+                  if (trial) {
+                    apply(trial.code, 1)
+                    setPics(trial.pics)
+                    trial = undefined
+                    showPending(false)
+                    localStorage.removeItem(ns + 'trial')
+                  }
+                }}
+              >
+                导入试做作品
+              </Button>
+              <Button
+                type="text"
+                onClick={() => {
+                  trial = undefined
+                  showPending(false)
+                }}
+              >
+                放弃导入
+              </Button>
+            </div>
+          }
+        />
+      )}
+      {!locked && ready && (
+        <Composer
+          draftKey={key}
+          code={code}
+          source={source}
+          pics={pics}
+          setPics={setPics}
+          apply={apply}
+        />
+      )}
+      <Workspace
+        jump={jump}
+        insert={insert}
         code={code}
         pics={pics}
         onEdit={
@@ -306,25 +368,42 @@ function Desk({ id, old,guest=false }: { id: number; old?: Work;guest?:boolean }
         }
       />
 
-      {code.trim()&&<Checks onLine={line=>setJump({line})}
-        items={locked ? old!.check_result : results}
-        version={locked ? old!.checker_version : VERSION}
-      />}
+      {code.trim() && (
+        <Checks
+          onLine={(line) => setJump({ line })}
+          items={locked ? old!.check_result : results}
+          version={locked ? old!.checker_version : VERSION}
+        />
+      )}
       <div className="bar submitbar">
         <small>
           {old ? '上次提交 ' + dateText(old.submitted_at) + '　' : ''}
           {locked ? '只读' : saved}
         </small>
-        {guest?<Button size="large" disabled={!code.trim()} type="primary" onClick={()=>{trial={code,pics};nav('/join')}}>加入班级并带入作品</Button>:<Button
-          type="primary"
-          size="large"
-          icon={<SendOutlined />}
-          onClick={submit}
-          disabled={locked || !ready}
-          loading={busy}
-        >
-          {old ? '重新提交' : '提交作品'}
-        </Button>}
+        {guest ? (
+          <Button
+            size="large"
+            disabled={!code.trim()}
+            type="primary"
+            onClick={() => {
+              trial = { code, pics }
+              nav('/join')
+            }}
+          >
+            加入班级并带入作品
+          </Button>
+        ) : (
+          <Button
+            type="primary"
+            size="large"
+            icon={<SendOutlined />}
+            onClick={submit}
+            disabled={locked || !ready}
+            loading={busy}
+          >
+            {old ? '重新提交' : '提交作品'}
+          </Button>
+        )}
       </div>
     </div>
   )

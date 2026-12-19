@@ -11,7 +11,13 @@ import {
   useNavigate,
 } from 'react-router-dom'
 import { Button } from 'antd'
-import { BookOutlined, ReadOutlined, DisconnectOutlined, UserOutlined, LogoutOutlined } from '@ant-design/icons'
+import {
+  BookOutlined,
+  ReadOutlined,
+  DisconnectOutlined,
+  UserOutlined,
+  LogoutOutlined,
+} from '@ant-design/icons'
 import { demo, student, teacher, ns } from './lib/model'
 import { api } from './lib/api'
 import { Home, MyWorks, Submit, Studio } from './pages/Student'
@@ -24,6 +30,17 @@ export default function Platform() {
   const teacherPage = location.pathname.startsWith('/teacher')
   const staff = teacherPage && teacher(),
     me = student()
+  // 教师把电脑交还给学生时同时退出，避免下一位使用者直接返回批改页。
+  async function leave(to: string) {
+    try {
+      if (staff) await api.logout()
+    } catch {
+      /* 服务器不可用或令牌失效时也应清除本地会话。 */
+    } finally {
+      sessionStorage.removeItem(ns + 'teacher')
+      navigate(to)
+    }
+  }
   useEffect(() => {
     // 同源另一标签页切换了身份时，禁止旧页面以新学生身份意外提交。
     const sync = (e: StorageEvent) => {
@@ -35,8 +52,8 @@ export default function Platform() {
   return (
     <>
       <header>
-        <div className={'top wrap '+(teacherPage?'teacherTop':'')}>
-          <Link className="brand" to={teacherPage?'/teacher':'/'}>
+        <div className={'top wrap ' + (teacherPage ? 'teacherTop' : '')}>
+          <Link className="brand" to={teacherPage ? '/teacher' : '/'}>
             <span className="logo">&lt;/&gt;</span>网页作品提交平台
           </Link>
           <nav>
@@ -46,7 +63,9 @@ export default function Platform() {
                 <NavLink to="/teacher/classes">班级管理</NavLink>
                 <NavLink to="/teacher/assignments">任务管理</NavLink>
               </>
-            ) : teacherPage ? <span className="teacherTitle">教师工作台</span> : (
+            ) : teacherPage ? (
+              <span className="teacherTitle">教师工作台</span>
+            ) : (
               <>
                 <NavLink to="/" end>
                   首页
@@ -63,21 +82,34 @@ export default function Platform() {
               </span>
             )}
             <div className="roleSwitch" role="group" aria-label="选择使用身份">
-              <Button type={!teacherPage?'primary':'text'} aria-pressed={!teacherPage} icon={<UserOutlined/>} onClick={()=>{if(teacherPage) navigate(me?'/submit':'/')}}>学生端</Button>
-              <Button type={teacherPage?'primary':'text'} aria-pressed={teacherPage} icon={<ReadOutlined/>} onClick={()=>{if(!teacherPage)navigate('/teacher/submissions')}}>教师端</Button>
+              <Button
+                type={!teacherPage ? 'primary' : 'text'}
+                aria-pressed={!teacherPage}
+                icon={<UserOutlined />}
+                onClick={() => {
+                  if (teacherPage) void leave(me ? '/submit' : '/')
+                }}
+              >
+                学生端
+              </Button>
+              <Button
+                type={teacherPage ? 'primary' : 'text'}
+                aria-pressed={teacherPage}
+                icon={<ReadOutlined />}
+                onClick={() => {
+                  if (!teacherPage) navigate('/teacher/submissions')
+                }}
+              >
+                教师端
+              </Button>
             </div>
             {staff && (
-              <Button className="leaveStaff" icon={<LogoutOutlined/>} title="退出教师端"
-                onClick={async () => {
-                  try {
-                    await api.logout()
-                  } catch {
-                    // 令牌过期时也允许清除本地会话。
-                  } finally {
-                    sessionStorage.removeItem(ns + 'teacher')
-                    navigate('/')
-                  }
-                }}
+              <Button
+                className="leaveStaff"
+                icon={<LogoutOutlined />}
+                title="退出教师端"
+                aria-label="退出教师端"
+                onClick={() => leave('/')}
               >
                 退出教师端
               </Button>
@@ -89,7 +121,7 @@ export default function Platform() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/join" element={<Home />} />
-          <Route path="/studio" element={me?<Navigate to="/submit" replace/>:<Studio/>}/>
+          <Route path="/studio" element={me ? <Navigate to="/submit" replace /> : <Studio />} />
           <Route element={me ? <Outlet /> : <Navigate to="/join" replace />}>
             <Route path="/submit" element={<Submit />} />
             <Route path="/me" element={<MyWorks />} />

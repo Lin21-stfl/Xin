@@ -107,14 +107,14 @@ export function checkHtml(source: string, names: string[]): Check[] {
       h.length > 1 ? '建议只使用一个 h1 主标题' : '主标题已填写',
     )
   add('文本', ps >= 2 && ps <= 3 ? '通过' : '提醒', '目前有 ' + ps + ' 个段落，建议使用 2–3 个 p')
-  const imageTags=tokens.filter(t=>!t.end&&t.name==='img')
+  const imageTags = tokens.filter((t) => !t.end && t.name === 'img')
   const imgs = all('img'),
     keys = names.map(keyOf)
   if (!imgs.length) add('图片', '提醒', '试着添加一张图片')
   for (const [i, img] of imgs.entries()) {
     const src = img.getAttribute('src')?.trim() || '',
       title = '第 ' + (i + 1) + ' 张图'
-    const at=imageTags.length===imgs.length?imageTags[i]?.line:undefined
+    const at = imageTags.length === imgs.length ? imageTags[i]?.line : undefined
     if (!src) add('图片', '需修改', title + ' 缺少 src', at)
     else if (!relative(src)) add('图片', '提醒', title + ' 请用已上传的本地图片，外链不会下载', at)
     else if (!keys.includes(matchName(src))) add('图片', '需修改', src + ' 没找到，请上传同名图片', at)

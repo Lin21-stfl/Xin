@@ -24,7 +24,7 @@ def package(output, wheels):
     for p in files:
         if (
             (p.name.startswith(".env") and p.name != ".env.example")
-            or p.suffix in (".db", ".log", ".zip")
+            or p.suffix in (".db", ".env", ".log", ".zip")
             or set(p.parts)
             & {
                 "uploads",

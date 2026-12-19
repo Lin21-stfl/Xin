@@ -17,7 +17,7 @@ export function matchName(src: string) {
     return keyOf(path)
   }
 }
-export function buildPreview(source: string, images: Picture[], exporting=false) {
+export function buildPreview(source: string, images: Picture[], exporting = false) {
   const map = new Map(images.map((p) => [keyOf(p.name), p.url]))
   const tree = inertDocument(source)
   const title = document.createElement('title')
@@ -40,7 +40,13 @@ export function buildPreview(source: string, images: Picture[], exporting=false)
     .forEach((n) => n.remove())
   for (const node of tree.querySelectorAll('*')) {
     for (const attr of node.getAttributeNames()) {
-      if(exporting && node.localName==='a' && attr==='href' && /^#[\w-]+$/.test(node.getAttribute(attr)||''))continue
+      if (
+        exporting &&
+        node.localName === 'a' &&
+        attr === 'href' &&
+        /^#[\w-]+$/.test(node.getAttribute(attr) || '')
+      )
+        continue
       if (
         /^on|^(?:href|xlink:href|srcset|target|ping|action|formaction|autofocus|contenteditable|srcdoc)$/i.test(
           attr,
@@ -60,7 +66,9 @@ export function buildPreview(source: string, images: Picture[], exporting=false)
   return (
     '<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="' +
     policy +
-    '"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">'+title.outerHTML+'<style>a{color:blue;text-decoration:underline}img{max-width:100%}</style></head>' +
+    '"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">' +
+    title.outerHTML +
+    '<style>a{color:blue;text-decoration:underline}img{max-width:100%}</style></head>' +
     root.outerHTML.slice(0, -7) +
     wrap.innerHTML +
     '</body></html>'

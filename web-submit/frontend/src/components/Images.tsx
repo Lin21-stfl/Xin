@@ -7,11 +7,15 @@ import { inertDocument, matchName, relative } from '../lib/renderHtml'
 export function Images({
   pics,
   set,
-  code,reading,setReading,
+  code,
+  reading,
+  setReading,
 }: {
   pics: Picture[]
   set: (p: Picture[]) => void
-  code: string;reading:boolean;setReading:(v:boolean)=>void
+  code: string
+  reading: boolean
+  setReading: (v: boolean) => void
 }) {
   const input = useRef<HTMLInputElement>(null),
     { message } = App.useApp()
@@ -22,23 +26,29 @@ export function Images({
     .filter(relative)
     .map(matchName)
   async function add(files: File[]) {
-    if(reading||!files.length)return
+    if (reading || !files.length) return
     setReading(true)
     try {
       const map = new Map(pics.map((p) => [keyOf(p.name), p]))
       for (const file of files) {
         validate(file)
         if (map.size === 20 && !map.has(keyOf(file.name))) throw Error('每项任务最多 20 张图片')
-        const url=await asData(file)
-        const img=new Image()
-        img.src=url
-        try{await img.decode()}catch{throw Error(file.name+' 无法解码，请选择有效图片')}
+        const url = await asData(file)
+        const img = new Image()
+        img.src = url
+        try {
+          await img.decode()
+        } catch {
+          throw Error(file.name + ' 无法解码，请选择有效图片')
+        }
         map.set(keyOf(file.name), { file, name: file.name, url })
       }
       set([...map.values()])
     } catch (e) {
       message.error((e as Error).message)
-    }finally{setReading(false)}
+    } finally {
+      setReading(false)
+    }
   }
   return (
     <section className="studioImages">
@@ -59,7 +69,8 @@ export function Images({
         }}
       />
       <button
-        className="drop" disabled={reading}
+        className="drop"
+        disabled={reading}
         onClick={() => input.current?.click()}
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
@@ -67,7 +78,7 @@ export function Images({
           void add(Array.from(e.dataTransfer.files))
         }}
       >
-        <CloudUploadOutlined /> {reading?"正在读取图片":"点击或拖入图片"}{' '}
+        <CloudUploadOutlined /> {reading ? '正在读取图片' : '点击或拖入图片'}{' '}
         <small>JPG、PNG、GIF、WebP，每张不超过 5 MB，同名替换</small>
       </button>
       <div className="photos">
@@ -79,7 +90,8 @@ export function Images({
               <small>{names.includes(keyOf(p.name)) ? '已匹配' : '未使用'}</small>
             </span>
             <Button
-              type="text" disabled={reading}
+              type="text"
+              disabled={reading}
               aria-label={'移除 ' + p.name}
               icon={<CloseOutlined />}
               onClick={() => set(pics.filter((x) => x !== p))}

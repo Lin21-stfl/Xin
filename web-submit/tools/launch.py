@@ -191,9 +191,17 @@ def configure(demo, init=False):
         changes["DEMO_ACCOUNT"] = "demo_" + secrets.token_hex(4)
         changes["DEMO_PASSWORD_HASH"] = auth.hash_password(secrets.token_urlsafe(24))
     # 初始化只设置建号口令，个人教师账号从网页创建。兼容既有单教师环境。
-    if init or (not demo and not values.get("TEACHER_PASSWORD_HASH") and not values.get("TEACHER_REGISTRATION_HASH")):
+    if init or (
+        not demo
+        and not values.get("TEACHER_PASSWORD_HASH")
+        and not values.get("TEACHER_REGISTRATION_HASH")
+    ):
         pwd = getpass.getpass("请设置教师建号口令（至少 8 位，输入不显示） ")
-        if len(pwd) < 8 or not pwd.strip() or pwd != getpass.getpass("请再次输入建号口令 "):
+        if (
+            len(pwd) < 8
+            or not pwd.strip()
+            or pwd != getpass.getpass("请再次输入建号口令 ")
+        ):
             raise RuntimeError("两次输入不一致或建号口令太短")
         changes["TEACHER_REGISTRATION_HASH"] = auth.hash_password(pwd)
     if changes:
@@ -348,9 +356,9 @@ def main():
         print("备份完成", backup(ROOT / "backups"))
         return 0
     demo = action == "demo"
-    configure(demo, init=action=="init")
+    configure(demo, init=action == "init")
     if action == "init":
-        print("已初始化 backend/.env")
+        print("建号口令已保存至 backend/.env。请重启服务，在右上角教师端选择创建账号。")
         return 0
     serve(demo)
     return 0
