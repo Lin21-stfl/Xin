@@ -625,3 +625,60 @@ main.wrap:has(.desk) {
     z-index: 2;
   }
 }
+.generateActions,
+.ideaHelp {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.generateActions .ant-btn-primary {
+  min-width: 129px;
+}
+.ideaSettings .ideaOption {
+  gap: 9px;
+}
+.ideaHelp {
+  border-top: 1px dashed var(--edge);
+  margin-top: 14px;
+  padding-top: 10px;
+}
+.trySolar {
+  font:
+    600 14px 'Microsoft YaHei',
+    sans-serif;
+  padding: 3px 0;
+  border: none;
+  background: transparent;
+  color: var(--blue);
+  cursor: pointer;
+}
+.trySolar:hover {
+  text-decoration: underline;
+}
+.trySolar::before {
+  content: '✦';
+  margin-right: 6px;
+}
+@media (max-width: 767px) {
+  .generateActions {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+  .generateActions .ant-btn {
+    flex: 1;
+    min-width: 0;
+    padding: 4px;
+    font-size: 15px;
+  }
+  .ideaSettings .ideaOption {
+    gap: 6px;
+  }
+  .ideaSettings .ant-segmented-item-label {
+    padding-inline: 6px;
+    font-size: 14px;
+  }
+  .ideaHelp {
+    gap: 4px;
+  }
+}

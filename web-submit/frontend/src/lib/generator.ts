@@ -18,6 +18,10 @@ export const samples = [
     name: '个人主页',
     text: '做一个紫色个人主页，标题是《小林的绘画本》。介绍：你好，我是小林，喜欢水彩和漫画。\n正文：这里收藏了我最近的练习，最喜欢画校园里的老树。\n列表：线条练习、色彩搭配、户外写生',
   },
+  {
+    name: '知识问答',
+    text: '设计一张夜空风格的互动网页《星空观察课》，图片悬停放大。\n介绍：先抬头看看天空，再点开问题寻找答案。\n小标题：今晚的观察计划\n正文：和家人一起选一个安全的观测地点，把你看到的月亮画下来。\n问答：观察前准备什么？|带上铅笔、记录本和手电筒；怎样记录月亮的变化？|连续几天在相近时间画下它的形状和位置。',
+  },
 ]
 export const palettes = [
   {
@@ -69,7 +73,7 @@ export const palettes = [
     matches: /黑|深色|暗色|夜空|星空|宇宙|dark/i,
   },
 ]
-export const layouts = ['自动', '图文', '画廊', '海报'] as const
+export const layouts = ['自动', '图文', '画廊', '海报', '互动'] as const
 export type Layout = (typeof layouts)[number]
 export type Options = { description: string; layout: Layout; color: string }
 type Theme = [RegExp, string, string, string, string]
@@ -165,12 +169,12 @@ function parts(text: string) {
   // 一行一项或用中文句号分隔。表格和列表中的分隔符保留给各自的解析器。
   const rest: string[] = []
   for (const block of text.split(
-    /[\n。]+|[，,；;](?=(?:主标题|标题|副标题|介绍|正文|段落|小标题|时间|地点|图注|表格|列表|链接文字|作者|背景色)[：:])/,
+    /[\n。]+|[，,；;](?=(?:主标题|标题|副标题|介绍|正文|段落|小标题|时间|地点|图注|表格|列表|链接文字|作者|背景色|问答)[：:])/,
   )) {
     const m = block
       .trim()
       .match(
-        /^(主标题|标题|副标题|介绍|正文|段落|小标题|时间|地点|图注|表格|列表|链接文字|作者|背景色)\s*(?:为|是|叫做|叫|[：:])\s*(.+)$/,
+        /^(主标题|标题|副标题|介绍|正文|段落|小标题|时间|地点|图注|表格|列表|链接文字|作者|背景色|问答)\s*(?:为|是|叫做|叫|[：:])\s*(.+)$/,
       )
     if (m) (values[m[1]] ??= []).push(tidy(m[2]))
     else if (block.trim()) rest.push(block.trim())
@@ -204,6 +208,10 @@ function parts(text: string) {
   )
   return {
     field,
+    questions: (values['问答'] || [])
+      .flatMap((q) => q.split(/[;；]/))
+      .map((q) => q.split(/[|｜]/).map(tidy))
+      .filter((row) => row.length === 2 && row.every(Boolean)),
     name,
     theme,
     intro: field('副标题') || field('介绍') || theme?.[2] || '欢迎浏览《' + name + '》。',
@@ -221,15 +229,17 @@ function tone(text: string, color: string) {
 export function generate(options: Options, pics: Picture[]) {
   const text = options.description.trim()
   if (!text) throw Error('先描述想做的网页，或选择一个示例')
-  const { field, name, intro, theme, paragraphs } = parts(text)
+  const { field, name, intro, theme, paragraphs, questions } = parts(text)
   const layout =
     options.layout !== '自动'
       ? options.layout
-      : /画廊|相册|照片墙|多图|摄影集/.test(text)
-        ? '画廊'
-        : /海报|赛事|招新|邀请函/.test(text)
-          ? '海报'
-          : '图文'
+      : /互动|问答|知识卡|折叠/.test(text) && !/不要互动|不要问答|无需问答/.test(text)
+        ? '互动'
+        : /画廊|相册|照片墙|多图|摄影集/.test(text)
+          ? '画廊'
+          : /海报|赛事|招新|邀请函/.test(text)
+            ? '海报'
+            : '图文'
   const colors = tone(text, options.color)
   const bg =
     field('背景色') || text.match(/背景(?:色)?(?:为|用|是|：|:)?\s*(#[\da-fA-F]{6}\b)/)?.[1] || ''
@@ -241,6 +251,13 @@ export function generate(options: Options, pics: Picture[]) {
   const captions = field('图注')
     .split(/[、，,|；;]+/)
     .map(tidy)
+  const interactive = layout === '互动'
+  if (interactive && !questions.length) {
+    questions.push(
+      ['这一页的主题是什么？', name],
+      ['有哪些值得关注的细节？', list.join('、') || paragraphs[0] || intro],
+    )
+  }
   const large = layout === '海报'
   const gallery = layout === '画廊'
   const rows = field('表格')
@@ -281,10 +298,10 @@ export function generate(options: Options, pics: Picture[]) {
     '  <style>',
   )
   // 人类可读的缩进：每一行只声明一个属性，便于逐行改动和讲解。
-  function style(selector: string, rules: Record<string, string>) {
-    put('    ' + selector + ' {')
-    for (const [key, value] of Object.entries(rules)) put('      ' + key + ': ' + value + ';')
-    put('    }')
+  function style(selector: string, rules: Record<string, string>, indent = '    ') {
+    put(indent + selector + ' {')
+    for (const [key, value] of Object.entries(rules)) put(indent + '  ' + key + ': ' + value + ';')
+    put(indent + '}')
   }
   style('body', {
     'background-color': paper,
@@ -295,11 +312,23 @@ export function generate(options: Options, pics: Picture[]) {
     'overflow-wrap': 'anywhere',
   })
   style('main', { 'max-width': gallery ? '1080px' : '840px', margin: '0 auto', padding: '24px 5%' })
-  style('header', {
-    'border-top': '5px solid ' + colors.accent,
-    padding: '20px 0',
-    'text-align': large || /居中/.test(text) ? 'center' : 'left',
-  })
+  if (!interactive)
+    style('header', {
+      'border-top': '5px solid ' + colors.accent,
+      padding: '20px 0',
+      'text-align': large || /居中/.test(text) ? 'center' : 'left',
+    })
+  if (interactive) {
+    style('header', {
+      'text-align': /居中/.test(text) ? 'center' : 'left',
+      'border-left': '6px solid ' + colors.accent,
+      'background-color': colors.panel,
+      padding: '25px 6%',
+      'border-radius': '0 18px 18px 0',
+      'margin-bottom': '18px',
+    })
+    style('header small', { color: colors.accent, 'letter-spacing': '0.15em', 'font-weight': 'bold' })
+  }
   style('h1', {
     'font-size': size ? size + 'px' : large ? 'clamp(36px, 8vw, 78px)' : 'clamp(28px, 6vw, 54px)',
     'line-height': '1.2',
@@ -314,10 +343,22 @@ export function generate(options: Options, pics: Picture[]) {
     'border-radius': '16px',
     'margin-top': '18px',
   })
+  if (questions.length) {
+    style('details', { 'border-top': '1px solid ' + colors.accent, padding: '16px 0' })
+    style('summary', { cursor: 'pointer', 'font-weight': 'bold', color: colors.accent })
+    style('details[open] summary', { 'margin-bottom': '10px' })
+  }
   if (pics.length) {
     style('figure', { margin: '0' })
     style('img', { display: 'block', width: '100%', height: 'auto', 'border-radius': '12px' })
     style('figcaption', { 'font-size': '14px', padding: '6px 0', 'text-align': 'center' })
+    if (/悬停|移入|放大/.test(text) && !/不要放大|不要悬停|无需放大/.test(text)) {
+      style('figure', { overflow: 'hidden', 'border-radius': '12px' })
+      put('    @media (hover: hover) and (prefers-reduced-motion: no-preference) {')
+      style('img', { transition: 'transform 0.3s ease' }, '      ')
+      style('img:hover', { transform: 'scale(1.03)' }, '      ')
+      put('    }')
+    }
     if (gallery || pics.length > 1)
       style('.gallery', {
         display: 'grid',
@@ -325,12 +366,22 @@ export function generate(options: Options, pics: Picture[]) {
         gap: '14px',
       })
   }
+  if (col > 1) {
+    put(
+      '    @media (max-width: 540px) {',
+      '      .gallery {',
+      '        grid-template-columns: 1fr;',
+      '      }',
+      '    }',
+    )
+  }
   if (rows.length) {
     style('table', { width: '100%', 'border-collapse': 'collapse', 'border-color': colors.accent })
     style('th, td', { padding: '8px', 'text-align': 'left' })
     style('th', { 'background-color': colors.paper })
   }
   put('  </style>', '</head>', '<body>', '  <main>', '    <header>')
+  if (interactive) put('      <small>知识问答　/　' + questions.length + ' 题</small>')
   const focusLine = lines.length + 1
   put('      <h1>' + escape(name) + '</h1>', '      <p>' + escape(intro) + '</p>')
   for (const k of ['时间', '地点', '作者'])
@@ -384,6 +435,18 @@ export function generate(options: Options, pics: Picture[]) {
       put('        </tr>')
     })
     put('      </table>', '    </section>')
+  }
+  if (questions.length) {
+    put('    <section id="questions">', '      <h2>想一想，点开看答案</h2>')
+    for (const [i, [q, a]] of questions.entries()) {
+      put(
+        '      <details>',
+        '        <summary>' + String(i + 1).padStart(2, '0') + '　' + escape(q) + '</summary>',
+        '        <div>' + escape(a) + '</div>',
+        '      </details>',
+      )
+    }
+    put('    </section>')
   }
   put('  </main>', '</body>', '</html>')
   return { code: lines.join('\n'), title: name, layout, color: colors.name, focusLine }

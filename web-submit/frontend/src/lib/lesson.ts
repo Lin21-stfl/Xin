@@ -68,6 +68,17 @@ const tags: Record<string, string> = {
   input: '加入一个输入控件，type 决定它接收哪一种数据。',
   label: '给输入控件命名，for 一般对应控件的 id。',
   button: '一个按钮。当前课堂只预览 HTML 与 CSS，脚本交互不会运行。',
+  details: '创建可以展开和收起的内容。把问题放在 summary 里，答案紧跟在它后面，无需脚本。',
+  summary: '折叠内容的标题。点击它或聚焦后按回车，就能展开或收起答案。',
+  svg: '用坐标绘制可缩放的矢量图。图形会跟随网页尺寸变化。',
+  circle: '画一个圆，cx 和 cy 是圆心，r 是半径。',
+  path: '用 d 属性给出的坐标和命令连接线条或曲线。',
+  rect: '按照宽高绘制矩形。',
+  defs: '定义后续图形要复用的图案和效果。',
+  pattern: '设置可平铺的图案，例如重复出现的星星。',
+  filter: '定义图形滤镜。',
+  feturbulence: '生成不规则纹理，例如行星表面的颗粒。',
+  fecolormatrix: '用矩阵调整滤镜中各个颜色通道。',
   script: '这里通常放 JavaScript。课堂沙箱不运行脚本，提交后也不会执行。',
   iframe: '嵌入另一个网页。课堂预览会移除这类嵌入。',
   link: '关联外部资源，预览中不会下载外部样式表。请使用 style 标签。',
@@ -116,6 +127,12 @@ const properties: Record<string, string> = {
   overflow: '决定怎样显示超出容器的内容',
   'list-style': '控制列表项目符号',
   'white-space': '控制空格和换行的处理方式',
+  cursor: '设置指针的外观，pointer 通常表示这里可以点击',
+  'border-left': '设置元素左侧边框的粗细、线型和颜色',
+  transition: '让属性从旧值逐渐变化到新值，可指定属性名、时长和速度曲线',
+  animation: '把关键帧动画应用到元素，设置播放时间和重复方式',
+  'animation-play-state': '控制动画继续运行或暂停',
+  'aspect-ratio': '指定宽与高的比例，1 表示正方形',
   transform: '移动、旋转或缩放元素',
 }
 const units: Record<string, string> = {
@@ -333,6 +350,33 @@ export function explain(state: EditorState, files: string[]): Lesson {
         )
       } else if (type === 'Comment' || type === 'BlockComment') {
         add(n.from, n.to, '注释', '注释是写给阅读代码的人看的，不显示在网页正文中。')
+      } else if (type === 'MediaStatement') {
+        const b = n.getChild('Block')
+        if (b) {
+          const condition = doc.sliceString(n.from, Math.min(n.from + 140, b.from)).trim()
+          const tip = condition.includes('prefers-reduced-motion')
+            ? '只在设备支持悬停且用户允许动画时放大图片。'
+            : condition.includes('max-width')
+              ? '窗口不超过指定宽度时，改用里面的样式。'
+              : '只有设备或窗口符合条件时，才应用里面的样式。'
+          add(
+            n.from,
+            b.from + 1,
+            '@media',
+            '媒体查询 ' + condition + '。' + tip,
+            undefined,
+            doc.lineAt(b.to - 1).number,
+          )
+          if (doc.sliceString(b.to - 1, b.to) === '}')
+            add(
+              b.to - 1,
+              b.to,
+              '结束媒体查询',
+              '关闭这一组按设备或窗口条件生效的规则。',
+              undefined,
+              doc.lineAt(n.from).number,
+            )
+        }
       } else if (type === 'RuleSet') {
         const b = n.getChild('Block')
         if (b) {
@@ -344,13 +388,19 @@ export function explain(state: EditorState, files: string[]): Lesson {
             '这组 CSS 样式会作用于 ' +
               selector +
               '。' +
-              (selector.includes(',')
-                ? '逗号将多个选择器并列起来。'
-                : selector.startsWith('.')
-                  ? '点号表示按 class 类名选择。'
-                  : selector.startsWith('#')
-                    ? '井号表示按 id 选择。'
-                    : '花括号内每一条声明都修改它的外观。'),
+              (selector.includes(':hover')
+                ? '鼠标指针移入该元素时，下面的规则生效。'
+                : selector.includes('[open]')
+                  ? '[open] 只选中已经展开的元素。'
+                  : selector.includes(':checked')
+                    ? '当单选框或复选框被选中时应用样式。'
+                    : selector.includes(',')
+                      ? '逗号将多个选择器并列起来。'
+                      : selector.startsWith('.')
+                        ? '点号表示按 class 类名选择。'
+                        : selector.startsWith('#')
+                          ? '井号表示按 id 选择。'
+                          : '花括号内每一条声明都修改它的外观。'),
             undefined,
             doc.lineAt(Math.max(b.from, b.to - 1)).number,
           )

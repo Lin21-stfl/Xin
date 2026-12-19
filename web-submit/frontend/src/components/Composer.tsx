@@ -4,6 +4,7 @@ import { App, Button, Input, Segmented, Tooltip, Checkbox } from 'antd'
 import {
   EditOutlined,
   ImportOutlined,
+  EyeOutlined,
   FormOutlined,
   RightOutlined,
   DownOutlined,
@@ -15,6 +16,7 @@ import type { Picture } from '../lib/assets'
 import { generate, layouts, palettes, samples, Options } from '../lib/generator'
 import { makeBrief, hasSecret, secretHint, type DraftResult } from '../lib/exchange'
 import { BriefDialog, ImportDialog } from './Exchange'
+import solar from '../examples/solar.html?raw'
 import { Images } from './Images'
 
 type Props = {
@@ -31,7 +33,8 @@ export function Composer({ draftKey, code, source, pics, setPics, apply }: Props
   const [expanded, toggle] = useState(!code.trim())
   const [reading, setReading] = useState(false)
   const [brief, setBrief] = useState('')
-  const [importing, showImport] = useState(false)
+  const [draft, showImport] = useState<{ title: string; source: string }>()
+  const importFile = () => showImport({ title: '导入 HTML', source: '' })
   const [method, setMethod] = useState('本地生成')
   const [revise, editing] = useState(false)
   const [revision, setRevision] = useState('')
@@ -64,14 +67,14 @@ export function Composer({ draftKey, code, source, pics, setPics, apply }: Props
   }
   function acceptImport(r: DraftResult) {
     apply(r.code, r.focusLine)
-    setLast(r.title + ' · 已导入')
-    showImport(false)
+    setLast(r.title + (draft?.source ? ' · 已应用' : ' · 已导入'))
+    showImport(undefined)
     setRevision('')
     attach(false)
     editing(false)
     toggle(false)
   }
-  function make() {
+  function make(preview = false) {
     try {
       if (agent) {
         setBrief(makeBrief(options, pics, changing ? revision : null, changing && include ? code : ''))
@@ -79,6 +82,10 @@ export function Composer({ draftKey, code, source, pics, setPics, apply }: Props
       }
       if (hasSecret(options.description)) throw Error(secretHint)
       const result = generate(options, pics)
+      if (preview) {
+        showImport({ title: '预览本地草稿', source: result.code })
+        return
+      }
       function accept() {
         apply(result.code, result.focusLine)
         setLast(result.title + ' · ' + result.color + ' · ' + result.layout)
@@ -121,7 +128,7 @@ export function Composer({ draftKey, code, source, pics, setPics, apply }: Props
               方舟修改
             </Button>
           )}
-          <Button onClick={() => showImport(true)} disabled={reading} icon={<ImportOutlined />}>
+          <Button onClick={() => importFile()} disabled={reading} icon={<ImportOutlined />}>
             导入 HTML
           </Button>
           <Button
@@ -262,21 +269,35 @@ export function Composer({ draftKey, code, source, pics, setPics, apply }: Props
               </div>
             </>
           )}
-          <Button
-            type="primary"
-            size="large"
-            icon={agent ? <FormOutlined /> : <ThunderboltOutlined />}
-            onClick={make}
-            loading={reading}
-          >
-            {agent ? '准备提示词' : '生成网页'}
-          </Button>
+          <div className="generateActions">
+            {!agent && (
+              <Button size="large" disabled={reading} onClick={() => make(true)} icon={<EyeOutlined />}>
+                预览草稿
+              </Button>
+            )}
+            <Button
+              type="primary"
+              size="large"
+              icon={agent ? <FormOutlined /> : <ThunderboltOutlined />}
+              onClick={() => make()}
+              loading={reading}
+            >
+              {agent ? '准备提示词' : '生成网页'}
+            </Button>
+          </div>
         </div>
         <div className="ideaHelp">
+          <button
+            className="trySolar"
+            onClick={() => showImport({ title: '互动示例 · 太阳系图鉴', source: solar })}
+            disabled={reading}
+          >
+            体验太阳系图鉴
+          </button>
           <small>
             {agent
               ? '仅在本机整理文字，图片按序编号。请在支持 Agent Plan 的工具中使用个人套餐，勿在此输入密钥。'
-              : '用《书名号》指定标题，可分行写介绍、正文、图注、列表和表格。未提交的图片刷新后需重选。'}
+              : '用《书名号》指定标题。输入“问答：问题|答案”可生成折叠内容。未提交的图片刷新后需重选。'}
           </small>
         </div>
       </div>
@@ -286,12 +307,19 @@ export function Composer({ draftKey, code, source, pics, setPics, apply }: Props
           close={() => setBrief('')}
           openImport={() => {
             setBrief('')
-            showImport(true)
+            importFile()
           }}
         />
       )}
-      {importing && (
-        <ImportDialog code={code} pics={pics} accept={acceptImport} close={() => showImport(false)} />
+      {draft && (
+        <ImportDialog
+          title={draft.title}
+          example={draft.source}
+          code={code}
+          pics={pics}
+          accept={acceptImport}
+          close={() => showImport(undefined)}
+        />
       )}
     </section>
   )

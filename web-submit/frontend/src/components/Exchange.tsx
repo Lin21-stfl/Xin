@@ -72,8 +72,9 @@ type Props = {
   accept: (r: DraftResult) => void
   close: () => void
   example?: string
+  title: string
 }
-export function ImportDialog({ code, pics, accept, close, example = '' }: Props) {
+export function ImportDialog({ code, pics, accept, close, title, example = '' }: Props) {
   const input = useRef<HTMLInputElement>(null)
   const [text, setText] = useState(example)
   const [settled, settle] = useState(example)
@@ -131,7 +132,7 @@ export function ImportDialog({ code, pics, accept, close, example = '' }: Props)
       open
       width={1120}
       style={{ top: 26 }}
-      title={example ? '试用互动示例' : '导入 HTML'}
+      title={title}
       onCancel={close}
       className="importDialog"
       maskClosable={false}
@@ -161,20 +162,24 @@ export function ImportDialog({ code, pics, accept, close, example = '' }: Props)
               e.target.value = ''
             }}
           />
-          <button
-            className="fileTarget"
-            disabled={reading}
-            onClick={() => input.current?.click()}
-            onDrop={(e) => {
-              e.preventDefault()
-              void openFile(e.dataTransfer.files[0])
-            }}
-            onDragOver={(e) => e.preventDefault()}
-          >
-            <FileTextOutlined /> {name || '选择文件或拖到这里'}
-            <small>HTML、HTM、TXT 或 MD · UTF-8 · 2 MB 以内</small>
-          </button>
-          <label htmlFor="replyText">或粘贴代码和编程工具的回复</label>
+          {!example && (
+            <button
+              className="fileTarget"
+              disabled={reading}
+              onClick={() => input.current?.click()}
+              onDrop={(e) => {
+                e.preventDefault()
+                void openFile(e.dataTransfer.files[0])
+              }}
+              onDragOver={(e) => e.preventDefault()}
+            >
+              <FileTextOutlined /> {name || '选择文件或拖到这里'}
+              <small>HTML、HTM、TXT 或 MD · UTF-8 · 2 MB 以内</small>
+            </button>
+          )}
+          <label htmlFor="replyText">
+            {example ? '草稿源码 · 可以直接修改' : '或粘贴代码和编程工具的回复'}
+          </label>
           <Input.TextArea
             id="replyText"
             disabled={reading}

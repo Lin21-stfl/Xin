@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>少年天文台 · 太阳系行星图鉴</title>
+    <!-- 科普资料参考 NASA Science 行星总览与各行星 Facts 页面。示意插图由 CSS 绘制。
+       https://science.nasa.gov/solar-system/planets/
+       https://science.nasa.gov/mercury/facts/  https://science.nasa.gov/venus/venus-facts/
+       https://science.nasa.gov/earth/facts/  https://science.nasa.gov/mars/facts/
+       https://science.nasa.gov/jupiter/jupiter-facts/  https://science.nasa.gov/saturn/facts/
+       https://science.nasa.gov/uranus/facts/  https://science.nasa.gov/neptune/neptune-facts/
+  -->
+    <style>
+      /* 星空是内嵌的矢量图。行星只用渐变、阴影与圆角绘制。 */
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #070f20;
+        color: #f8f7f1;
+        font:
+          16px/1.7 'Microsoft YaHei',
+          sans-serif;
+      }
+      main {
+        min-height: 100vh;
+        isolation: isolate;
+        overflow: hidden;
+        position: relative;
+        background:
+          radial-gradient(ellipse at 72% 41%, #23457180, transparent 44%),
+          radial-gradient(ellipse at 11% 30%, #1f2d4c55, transparent 55%),
+          linear-gradient(160deg, #060d1c, #0a182f 63%, #060d1b);
+      }
+      .sky {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: -1;
+        opacity: 0.68;
+      }
+      .page {
+        margin: auto;
+        width: min(86%, 1150px);
+      }
+      header,
+      footer,
+      .index,
+      .brand {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      header {
+        height: 86px;
+        border-bottom: 1px solid #afc6e835;
+      }
+      .brand {
+        font-size: 21px;
+        font-weight: bold;
+        gap: 14px;
+        letter-spacing: 2px;
+      }
+      .mark {
+        position: relative;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        margin: 0 8px;
+        background: #ffd392;
+      }
+      .mark:before {
+        content: '';
+        position: absolute;
+        width: 46px;
+        height: 10px;
+        border-radius: 100%;
+        border: 2px solid #ffd392;
+        inset: 6px -12px;
+        transform: rotate(-30deg);
+      }
+      .brand small {
+        font-size: 13px;
+        color: #c2cfe3;
+        font-weight: 400;
+        border-left: 1px solid #c2cfe359;
+        padding-left: 15px;
+      }
+      .motion {
+        cursor: pointer;
+        color: #dae5f6;
+        font-size: 14px;
+        padding: 5px;
+      }
+      .motion:before {
+        content: 'Ⅱ';
+        display: inline-block;
+        margin-right: 8px;
+        color: #ffd392;
+        font-weight: bold;
+      }
+      .motion span:last-child,
+      #pause:checked ~ .page .motion span:first-child {
+        display: none;
+      }
+      #pause:checked ~ .page .motion span:last-child {
+        display: inline;
+      }
+      #pause:checked ~ .page .motion:before {
+        content: '▶';
+      }
+      input {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        clip-path: inset(50%);
+      }
+      /* 下面每个单选框控制一颗行星，Tab 和方向键也能操作。 */
+      article {
+        display: none;
+        grid-template-columns: 39% 61%;
+        align-items: center;
+        min-height: clamp(465px, 59vh, 660px);
+        padding: 48px 0;
+      }
+      #star0:checked ~ .page .info0,
+      #star1:checked ~ .page .info1,
+      #star2:checked ~ .page .info2,
+      #star3:checked ~ .page .info3,
+      #star4:checked ~ .page .info4,
+      #star5:checked ~ .page .info5,
+      #star6:checked ~ .page .info6,
+      #star7:checked ~ .page .info7 {
+        display: grid;
+      }
+      #star0:checked ~ .page [for='star0'],
+      #star1:checked ~ .page [for='star1'],
+      #star2:checked ~ .page [for='star2'],
+      #star3:checked ~ .page [for='star3'],
+      #star4:checked ~ .page [for='star4'],
+      #star5:checked ~ .page [for='star5'],
+      #star6:checked ~ .page [for='star6'],
+      #star7:checked ~ .page [for='star7'] {
+        border-top-color: #ffd392;
+        color: #ffd392;
+        background: linear-gradient(#e4ae5722, transparent);
+      }
+      #pause:focus-visible ~ .page .motion,
+      #star0:focus-visible ~ .page [for='star0'],
+      #star1:focus-visible ~ .page [for='star1'],
+      #star2:focus-visible ~ .page [for='star2'],
+      #star3:focus-visible ~ .page [for='star3'],
+      #star4:focus-visible ~ .page [for='star4'],
+      #star5:focus-visible ~ .page [for='star5'],
+      #star6:focus-visible ~ .page [for='star6'],
+      #star7:focus-visible ~ .page [for='star7'] {
+        outline: 2px solid #fff;
+        outline-offset: 2px;
+      }
+      .copy {
+        z-index: 1;
+      }
+      .eyebrow {
+        color: var(--light);
+        font-size: 14px;
+        letter-spacing: 2px;
+        font-weight: bold;
+      }
+      .eyebrow:before {
+        content: '';
+        display: inline-block;
+        width: 35px;
+        height: 2px;
+        background: currentColor;
+        vertical-align: middle;
+        margin-right: 13px;
+      }
+      h1 {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 16px;
+        margin: 22px 0;
+        font:
+          bold clamp(48px, 6.3vw, 88px)/1.1 'Microsoft YaHei',
+          sans-serif;
+      }
+      h1 em {
+        color: var(--light);
+        font:
+          italic 0.48em Georgia,
+          serif;
+      }
+      p {
+        max-width: 24em;
+        margin: 0;
+        color: #d0d9e7;
+        font-size: clamp(16px, 1.33vw, 19px);
+        line-height: 2;
+      }
+      details {
+        margin-top: 28px;
+        max-width: 25em;
+      }
+      summary {
+        cursor: pointer;
+        list-style: none;
+        color: var(--light);
+        font-weight: 600;
+      }
+      summary::before {
+        content: '+';
+        border: 1px solid;
+        border-radius: 50%;
+        font: 20px/24px Arial;
+        width: 24px;
+        margin-right: 10px;
+        text-align: center;
+        display: inline-block;
+      }
+      details[open] summary::before {
+        content: '−';
+      }
+      details p {
+        margin-top: 10px;
+        font-size: 15px;
+      }
+      .scene {
+        display: grid;
+        place-items: center;
+        position: relative;
+        min-height: 330px;
+      }
+      .scene:before,
+      .scene:after {
+        content: '';
+        border: 1px solid #aabed32b;
+        width: 148%;
+        height: 99%;
+        border-radius: 50%;
+        transform: rotate(-22deg);
+        position: absolute;
+        z-index: -1;
+      }
+      .scene:after {
+        width: 177%;
+        height: 123%;
+        border-style: dashed;
+        opacity: 0.6;
+      }
+      .scene > .planet {
+        width: 52%;
+        animation: float 7s ease-in-out infinite;
+      }
+      @keyframes float {
+        0%,
+        100% {
+          translate: 0 -6px;
+        }
+        50% {
+          translate: 0 7px;
+        }
+      }
+      #pause:checked ~ .page .planet {
+        animation-play-state: paused;
+      }
+      .planet {
+        display: block;
+        position: relative;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        transform: rotate(-21deg);
+      }
+      .rock {
+        display: block;
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background: var(--surface);
+        box-shadow:
+          -1px -1px 5px #ffeaca60,
+          0 0 40px #ebad421f;
+        overflow: hidden;
+      }
+      .rock:before,
+      .rock:after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+      }
+      .rock:before {
+        filter: url(#grain);
+        opacity: 0.23;
+        mix-blend-mode: soft-light;
+      }
+      .rock:after {
+        background: radial-gradient(
+          circle at 25% 26%,
+          #fffbe752,
+          transparent 41%,
+          #100d2026 59%,
+          #070e22c9 76%,
+          #040916 92%
+        );
+        box-shadow: inset 3px 3px 12px #fffad24d;
+      }
+      .p0 {
+        --surface:
+          radial-gradient(circle at 38% 22%, #897e72 0 4%, #d2c2b1 4.5%, transparent 6%),
+          radial-gradient(circle at 55% 69%, #897f72 0 12%, #d1c3b0 13%, transparent 14%),
+          radial-gradient(circle at 20% 44%, #716b66 0 7%, #bab0a4 8%, transparent 9%), #aea498;
+      }
+      .p0 .rock:before,
+      .p3 .rock:before {
+        opacity: 0.9;
+        filter: url(#crater);
+      }
+      .p1 {
+        --surface: repeating-linear-gradient(
+          10deg,
+          #da9253,
+          #f9d585 9%,
+          #b96c32 16%,
+          #f8cb73 23%,
+          #e1a367 25%
+        );
+      }
+      .p2 {
+        --surface:
+          radial-gradient(ellipse 21% 38% at 29% 34%, #7baa68 56%, transparent 62%),
+          radial-gradient(ellipse 19% 36% at 45% 63%, #acbc6e 38%, transparent 48%),
+          radial-gradient(ellipse 30% 17% at 72% 27%, #b6b96b 46%, transparent 57%),
+          linear-gradient(#caeeff, #167dc6 20%, #153e91 86%, #b7eaff);
+      }
+      .p2 .rock:before {
+        filter: url(#clouds);
+        opacity: 0.86;
+        mix-blend-mode: screen;
+      }
+      .p3 {
+        --surface:
+          radial-gradient(ellipse at 45% 0%, #ffe6ce 2%, transparent 12%),
+          radial-gradient(ellipse at 35% 65%, #8d3127, transparent 34%),
+          linear-gradient(25deg, #873220, #e7804b, #b3452e);
+      }
+      .p4 {
+        --surface:
+          radial-gradient(
+            ellipse 15% 8% at 38% 65%,
+            #aa4727 26%,
+            #d57350 53%,
+            #f7d7b3 70%,
+            transparent 80%
+          ),
+          repeating-linear-gradient(
+            #f4d5a8,
+            #e7bb91 4%,
+            #ab663f 7%,
+            #e9c5a0 10%,
+            #fae4cb 16%,
+            #ba6944 19%,
+            #693727 20%,
+            #e2ae7f 22%
+          );
+      }
+      .p5 {
+        --surface:
+          repeating-linear-gradient(0deg, #ffe8bb21 0%, #b9713017 1%, transparent 2.4%),
+          linear-gradient(
+            #907255,
+            #dcb174 12%,
+            #eed393 18%,
+            #d49656 23%,
+            #ffdf9f 30%,
+            #f0c889 33%,
+            #fce5b5 43%,
+            #ebbc74 50%,
+            #ae6832 56%,
+            #fecf8d 62%,
+            #e3a767 69%,
+            #f9c887 76%,
+            #ca8147 83%,
+            #966749 95%
+          );
+      }
+      /* 先画整圈，再让前半圈盖住球体，产生环绕效果。 */
+      .p5:before,
+      .p5:after,
+      .p6:before,
+      .p6:after {
+        content: '';
+        position: absolute;
+        inset: 17% -57%;
+        border-radius: 50%;
+        background: radial-gradient(
+          ellipse closest-side,
+          transparent 55%,
+          #cda97a5c 56%,
+          #ebe0bd55 60%,
+          #0a1020a1 61%,
+          #ad8558 62%,
+          #f1ce96 66%,
+          #ad8a56 67%,
+          #eed8ac 68%,
+          #e6b974 72%,
+          #fff1ce 73%,
+          #e5b06b 79%,
+          #83654d 80%,
+          #ffde9d 81%,
+          transparent 81.8% 84%,
+          #b2946f 85%,
+          #fbd995 86%,
+          #bc9667 89%,
+          #ffe2af 90%,
+          #bc9362 91%,
+          #826347 96%,
+          #ffdaa6 98%,
+          transparent 99%
+        );
+      }
+      .p5:after,
+      .p6:after {
+        clip-path: inset(50% 0 0 0);
+      }
+      .p5 .rock:after {
+        background:
+          linear-gradient(8deg, transparent 53%, #55341e66 54%, transparent 61%),
+          radial-gradient(
+            circle at 28% 20%,
+            #fff1cb73,
+            transparent 36%,
+            #7f472829 55%,
+            #251d28bd 75%,
+            #080d1b 96%
+          );
+      }
+      .p6 {
+        --surface: linear-gradient(95deg, #6fbdc5, #a6eee6, #52b8c7);
+        transform: rotate(67deg);
+      }
+      .p6:before,
+      .p6:after {
+        inset: 26% -25%;
+        background: radial-gradient(
+          ellipse closest-side,
+          transparent 91%,
+          #bee7e794 92%,
+          transparent 93% 96%,
+          #bee7e7a1 97%,
+          transparent 98%
+        );
+      }
+      .p7 {
+        --surface: linear-gradient(
+          #487fe5,
+          #3f6ceb 19%,
+          #7193f8 23%,
+          #2d66e6 26%,
+          #2549af 50%,
+          #578af6 54%,
+          #053697 67%,
+          #335ed7
+        );
+      }
+      .index {
+        color: #b5c4dc;
+        font-size: 13px;
+        margin-bottom: 13px;
+      }
+      .index b {
+        color: #f8f7f1;
+        font-size: 16px;
+      }
+      .choices {
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+      }
+      .choices label {
+        cursor: pointer;
+        display: grid;
+        justify-items: center;
+        align-content: center;
+        gap: 10px;
+        border-top: 2px solid #ffffff27;
+        color: #cbd4e5;
+        height: 124px;
+      }
+      .choices .planet {
+        width: 45px;
+        transition: scale 0.25s;
+      }
+      .choices .p0 {
+        width: 29px;
+        margin-block: 8px;
+      }
+      .choices .p4 {
+        width: 53px;
+        margin-block: -4px;
+      }
+      .choices .rock:before {
+        filter: none;
+      }
+      .choices label:hover .planet {
+        scale: 1.18;
+      }
+      .choices label:hover {
+        background-color: #ffffff09;
+      }
+      footer {
+        font-size: 12px;
+        color: #9caec6;
+        margin: 20px 0;
+      }
+      @media (max-width: 820px) {
+        .page {
+          width: 90%;
+        }
+        header {
+          height: 68px;
+        }
+        .brand {
+          font-size: 17px;
+          gap: 8px;
+        }
+        .brand small {
+          display: none;
+        }
+        article {
+          grid-template-columns: 100%;
+          padding: 20px 0 30px;
+        }
+        .scene {
+          grid-row: 1;
+          min-height: 0;
+          padding: 8% 0;
+        }
+        .scene > .planet {
+          width: min(44%, 245px);
+        }
+        .copy {
+          padding-top: 9px;
+        }
+        .copy p {
+          max-width: none;
+        }
+        h1 {
+          margin: 12px 0;
+        }
+        details {
+          margin-top: 16px;
+        }
+        .choices {
+          grid-template-columns: repeat(4, 1fr);
+        }
+        .choices label {
+          height: 99px;
+          font-size: 14px;
+          gap: 6px;
+        }
+        .choices .planet {
+          scale: 0.8;
+        }
+        .choices label:hover .planet {
+          scale: 0.95;
+        }
+        footer {
+          flex-wrap: wrap;
+          gap: 4px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .scene .planet {
+          animation: none;
+        }
+        .motion {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <svg xmlns="http://www.w3.org/2000/svg" class="sky" aria-hidden="true">
+        <defs>
+          <filter id="grain">
+            <feTurbulence baseFrequency=".46" numOctaves="3" seed="5" type="fractalNoise" />
+          </filter>
+          <filter id="crater">
+            <feTurbulence baseFrequency=".06" numOctaves="6" seed="13" type="fractalNoise" />
+          </filter>
+          <filter id="clouds">
+            <feTurbulence baseFrequency=".024 .054" numOctaves="5" seed="22" type="fractalNoise" />
+            <feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 3 0 0 0 -1.55" />
+          </filter>
+          <pattern id="stars" width="350" height="270" patternUnits="userSpaceOnUse" fill="white">
+            <circle cx="0" cy="269" r="0.72" opacity="0.76" />
+            <circle cx="171" cy="173" r="0.86" opacity="0.59" />
+            <circle cx="219" cy="9" r="0.47" opacity="0.51" />
+            <circle cx="53" cy="169" r="0.40" opacity="0.37" />
+            <circle cx="2" cy="157" r="0.47" opacity="0.25" />
+            <circle cx="255" cy="52" r="1.03" opacity="0.66" />
+            <circle cx="108" cy="12" r="1.23" opacity="0.65" />
+            <circle cx="215" cy="78" r="0.51" opacity="0.80" />
+            <circle cx="331" cy="163" r="1.19" opacity="0.81" />
+            <circle cx="28" cy="131" r="0.63" opacity="0.70" />
+            <circle cx="271" cy="181" r="1.17" opacity="0.37" />
+            <circle cx="180" cy="141" r="0.34" opacity="0.35" />
+            <circle cx="254" cy="45" r="0.57" opacity="0.40" />
+            <circle cx="24" cy="241" r="0.61" opacity="0.63" />
+            <circle cx="341" cy="59" r="0.43" opacity="0.59" />
+            <circle cx="263" cy="92" r="0.55" opacity="0.36" />
+            <circle cx="344" cy="146" r="0.54" opacity="0.78" />
+            <circle cx="10" cy="163" r="0.39" opacity="0.33" />
+            <circle cx="20" cy="121" r="0.57" opacity="0.39" />
+            <circle cx="180" cy="217" r="1.13" opacity="0.55" />
+            <circle cx="319" cy="142" r="0.53" opacity="0.41" />
+            <circle cx="345" cy="228" r="1.20" opacity="0.29" />
+            <circle cx="335" cy="143" r="0.99" opacity="0.38" />
+            <circle cx="237" cy="2" r="1.17" opacity="0.39" />
+            <circle cx="111" cy="257" r="0.76" opacity="0.57" />
+            <circle cx="292" cy="151" r="1.09" opacity="0.56" />
+            <circle cx="238" cy="120" r="1.22" opacity="0.53" />
+            <circle cx="216" cy="238" r="0.89" opacity="0.77" />
+            <circle cx="51" cy="187" r="0.78" opacity="0.85" />
+            <circle cx="49" cy="45" r="0.63" opacity="0.79" />
+            <circle cx="320" cy="234" r="0.55" opacity="0.52" />
+            <circle cx="14" cy="255" r="0.59" opacity="0.35" />
+            <circle cx="261" cy="35" r="0.71" opacity="0.56" />
+            <circle cx="148" cy="211" r="0.63" opacity="0.50" />
+            <circle cx="343" cy="57" r="0.90" opacity="0.37" />
+            <circle cx="296" cy="164" r="0.58" opacity="0.37" />
+            <circle cx="255" cy="17" r="1.04" opacity="0.81" />
+            <circle cx="56" cy="34" r="0.58" opacity="0.23" />
+            <circle cx="202" cy="49" r="0.58" opacity="0.74" />
+            <circle cx="220" cy="133" r="0.56" opacity="0.22" />
+            <circle cx="292" cy="56" r="0.87" opacity="0.49" />
+            <circle cx="54" cy="142" r="0.71" opacity="0.72" />
+            <circle cx="3" cy="49" r="1.21" opacity="0.40" />
+            <circle cx="1" cy="88" r="0.70" opacity="0.70" />
+            <circle cx="81" cy="72" r="0.81" opacity="0.59" />
+            <circle cx="197" cy="101" r="0.77" opacity="0.72" />
+            <circle cx="183" cy="96" r="0.92" opacity="0.25" />
+            <circle cx="3" cy="114" r="1.07" opacity="0.49" />
+            <path d="M193 42l1 6 6 1-6 1-1 6-1-6-6-1 6-1z" opacity=".82" />
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#stars)" />
+      </svg>
+      <input type="checkbox" id="pause" aria-label="暂停或继续漂浮动画" />
+      <input type="radio" name="planet" id="star0" aria-label="水星" />
+      <input type="radio" name="planet" id="star1" aria-label="金星" />
+      <input type="radio" name="planet" id="star2" aria-label="地球" />
+      <input type="radio" name="planet" id="star3" aria-label="火星" />
+      <input type="radio" name="planet" id="star4" aria-label="木星" />
+      <input type="radio" name="planet" id="star5" aria-label="土星" checked />
+      <input type="radio" name="planet" id="star6" aria-label="天王星" />
+      <input type="radio" name="planet" id="star7" aria-label="海王星" />
+      <div class="page">
+        <header>
+          <div class="brand"><span class="mark"></span>少年天文台 <small>太阳系行星图鉴</small></div>
+          <label for="pause" class="motion"><span>暂停漂浮</span><span>继续漂浮</span></label>
+        </header>
+        <article class="info0" style="--light: #ccc5b9">
+          <div class="copy">
+            <div class="eyebrow">第 01 站　/　岩石行星</div>
+            <h1>水星 <em lang="en">Mercury</em></h1>
+            <p>离太阳最近，也是八颗行星中个头最小的一颗。灰色的地表布满了大大小小的撞击坑。</p>
+            <details>
+              <summary>水星的表面像哪颗熟悉的天体？</summary>
+              <p>如果只看布满圆坑的表面，水星和月球倒像一对双胞胎。</p>
+            </details>
+          </div>
+          <div class="scene">
+            <span aria-hidden="true" class="planet p0"><span class="rock"></span></span>
+          </div>
+        </article>
+        <article class="info1" style="--light: #ffcb87">
+          <div class="copy">
+            <div class="eyebrow">第 02 站　/　岩石行星</div>
+            <h1>金星 <em lang="en">Venus</em></h1>
+            <p>在日出前或日落后的天空里，你可能会看到一颗格外明亮的星。那很可能就是金星。</p>
+            <details>
+              <summary>为什么金星那么亮？</summary>
+              <p>它离地球很近，厚厚的云层又能反射大量阳光。</p>
+            </details>
+          </div>
+          <div class="scene">
+            <span aria-hidden="true" class="planet p1"><span class="rock"></span></span>
+          </div>
+        </article>
+        <article class="info2" style="--light: #89dafc">
+          <div class="copy">
+            <div class="eyebrow">第 03 站　/　岩石行星</div>
+            <h1>地球 <em lang="en">Earth</em></h1>
+            <p>从太空望向家园，蓝色的海洋铺满了大半个星球，白色的云带在海陆之间缓缓移动。</p>
+            <details>
+              <summary>为什么把地球叫作蓝色星球？</summary>
+              <p>海洋覆盖了地球表面约七成的面积，从远处看，蓝色格外醒目。</p>
+            </details>
+          </div>
+          <div class="scene">
+            <span aria-hidden="true" class="planet p2"><span class="rock"></span></span>
+          </div>
+        </article>
+        <article class="info3" style="--light: #ff9771">
+          <div class="copy">
+            <div class="eyebrow">第 04 站　/　岩石行星</div>
+            <h1>火星 <em lang="en">Mars</em></h1>
+            <p>这颗红色星球有高耸的火山、深深的峡谷，还有风吹起的尘埃。它的两极也能看到冰。</p>
+            <details>
+              <summary>火星为什么是红色的？</summary>
+              <p>火星表面的铁矿物发生氧化，形成了像铁锈一样的红褐色物质。</p>
+            </details>
+          </div>
+          <div class="scene">
+            <span aria-hidden="true" class="planet p3"><span class="rock"></span></span>
+          </div>
+        </article>
+        <article class="info4" style="--light: #f6b887">
+          <div class="copy">
+            <div class="eyebrow">第 05 站　/　气态巨行星</div>
+            <h1>木星 <em lang="en">Jupiter</em></h1>
+            <p>太阳系中最大的行星，云层在强风中排成一条条彩色腰带。仔细找，你还能看到一只红色的眼睛。</p>
+            <details>
+              <summary>大红斑真的是一只眼睛吗？</summary>
+              <p>那是一场持续了很久的巨大风暴。它在旋转，形状和大小也一直在变化。</p>
+            </details>
+          </div>
+          <div class="scene">
+            <span aria-hidden="true" class="planet p4"><span class="rock"></span></span>
+          </div>
+        </article>
+        <article class="info5" style="--light: #ffd392">
+          <div class="copy">
+            <div class="eyebrow">第 06 站　/　气态巨行星</div>
+            <h1>土星 <em lang="en">Saturn</em></h1>
+            <p>从远处看，土星像戴着一顶宽檐帽。靠近一些，你会发现那圈金色的光环里，还藏着一道道细缝。</p>
+            <details>
+              <summary>土星的光环是实心的吗？</summary>
+              <p>光环由无数冰块和岩石碎片组成。小的像尘埃，大的能和房子一样大。</p>
+            </details>
+          </div>
+          <div class="scene">
+            <span aria-hidden="true" class="planet p5"><span class="rock"></span></span>
+          </div>
+        </article>
+        <article class="info6" style="--light: #98ebe8">
+          <div class="copy">
+            <div class="eyebrow">第 07 站　/　冰巨行星</div>
+            <h1>天王星 <em lang="en">Uranus</em></h1>
+            <p>这颗淡青色的星球有个独特的姿势。想象一个侧躺的陀螺，一边旋转，一边绕着太阳前进。</p>
+            <details>
+              <summary>为什么说它在躺着自转？</summary>
+              <p>它的自转轴相对公转轨道面几乎是平躺的，和地球的姿态很不一样。</p>
+            </details>
+          </div>
+          <div class="scene">
+            <span aria-hidden="true" class="planet p6"><span class="rock"></span></span>
+          </div>
+        </article>
+        <article class="info7" style="--light: #99c5ff">
+          <div class="copy">
+            <div class="eyebrow">第 08 站　/　冰巨行星</div>
+            <h1>海王星 <em lang="en">Neptune</em></h1>
+            <p>这是八颗行星中离太阳最远的一颗。看似安静的蓝色大气里，时常卷起猛烈的风暴。</p>
+            <details>
+              <summary>那里的一年有多长？</summary>
+              <p>海王星绕太阳一圈大约需要 165 个地球年。</p>
+            </details>
+          </div>
+          <div class="scene">
+            <span aria-hidden="true" class="planet p7"><span class="rock"></span></span>
+          </div>
+        </article>
+        <div class="index"><b>选择一颗行星</b><span>距太阳由近到远　⟶</span></div>
+        <div class="choices">
+          <label for="star0"
+            ><span aria-hidden="true" class="planet p0"><span class="rock"></span></span>水星</label
+          >
+          <label for="star1"
+            ><span aria-hidden="true" class="planet p1"><span class="rock"></span></span>金星</label
+          >
+          <label for="star2"
+            ><span aria-hidden="true" class="planet p2"><span class="rock"></span></span>地球</label
+          >
+          <label for="star3"
+            ><span aria-hidden="true" class="planet p3"><span class="rock"></span></span>火星</label
+          >
+          <label for="star4"
+            ><span aria-hidden="true" class="planet p4"><span class="rock"></span></span>木星</label
+          >
+          <label for="star5"
+            ><span aria-hidden="true" class="planet p5"><span class="rock"></span></span>土星</label
+          >
+          <label for="star6"
+            ><span aria-hidden="true" class="planet p6"><span class="rock"></span></span>天王星</label
+          >
+          <label for="star7"
+            ><span aria-hidden="true" class="planet p7"><span class="rock"></span></span>海王星</label
+          >
+        </div>
+        <footer>
+          <span>天文社 · 太阳系观察手册</span><span>行星为示意图，大小与距离未按比例绘制</span>
+        </footer>
+      </div>
+    </main>
+  </body>
+</html>
